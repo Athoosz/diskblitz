@@ -1,0 +1,126 @@
+//! Ações no disco: mover para a Lixeira e mostrar no Explorer. Nunca apaga de forma permanente.
+
+use std::path::{Path, PathBuf};
+
+use serde::Serialize;
+use tauri::State;
+
+use super::{no_scan, AppState, BusyGuard};
+use crate::safety;
+use crate::trasher::{self, best_effort, Outcome};
+
+#[derive(Serialize)]
+pub struct Failure {
+    path: String,
+    reason: String,
+}
+
+#[derive(Serialize)]
+pub struct TrashResult {
+    freed: u64,
+    moved: Vec<u32>,
+    /// Itens pulados (em uso, sem permissão...). Lista limitada: o total certo está em `skipped`.
+    failed: Vec<Failure>,
+    skipped: u32,
+}
+
+/// Quantos itens pulados a interface recebe com detalhe (o resto só entra na contagem).
+const MAX_FAILURES: usize = 100;
+
+/// Move itens para a Lixeira do Windows. Nunca apaga de forma permanente.
+/// O que estiver em uso é pulado e o resto segue: uma pasta com um arquivo aberto
+/// não impede a limpeza dos demais.
+#[tauri::command]
+pub async fn move_to_trash(state: State<'_, AppState>, ids: Vec<u32>) -> Result<TrashResult, String> {
+    let _busy = BusyGuard::take(&state.busy)?;
+    let home = dirs::home_dir();
+
+    // 1) Valida tudo com a árvore só para leitura.
+    let (jobs, mut failed) = {
+        let guard = state.tree.read().unwrap();
+        let t = guard.as_ref().ok_or_else(no_scan)?;
+        let set: std::collections::HashSet<u32> = ids.iter().copied().collect();
+        let mut jobs: Vec<(u32, PathBuf)> = Vec::new();
+        let mut failed = Vec::new();
+        for &id in &ids {
+            if !t.is_alive(id) || id == 0 {
+                continue;
+            }
+            // Se um ancestral também foi escolhido, ele já leva este junto.
+            let anc = t.ancestry(id);
+            if anc[..anc.len() - 1].iter().any(|a| set.contains(a)) {
+                continue;
+            }
+            let path = t.path_of(id);
+            match safety::check_deletable(&path, &t.root_path, home.as_deref()) {
+                Ok(()) => jobs.push((id, path)),
+                Err(reason) => failed.push(Failure { path: path.to_string_lossy().into_owned(), reason }),
+            }
+        }
+        (jobs, failed)
+    };
+
+    // 2) Move um por um (um erro não impede os outros), fora do lock.
+    let results = tauri::async_runtime::spawn_blocking(move || {
+        let del = |p: &Path| trash::delete(p).map_err(|e| e.to_string());
+        jobs.into_iter()
+            .map(|(id, path)| {
+                let mut out = Outcome::default();
+                best_effort(&path, trasher::keeps_folder(&path), &del, &mut out);
+                (id, path, out)
+            })
+            .collect::<Vec<_>>()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    // 3) Atualiza a árvore.
+    let mut guard = state.tree.write().unwrap();
+    let t = guard.as_mut().ok_or_else(no_scan)?;
+    let mut freed = 0;
+    let mut moved = Vec::new();
+    for (id, path, out) in results {
+        for m in &out.moved {
+            let target = if *m == path { Some(id) } else { m.strip_prefix(&path).ok().and_then(|rel| t.descend(id, rel)) };
+            if let Some(n) = target {
+                freed += t.remove(n);
+                moved.push(n);
+            }
+        }
+        for (p, e) in out.failed {
+            failed.push(Failure {
+                path: p.to_string_lossy().into_owned(),
+                reason: format!("Em uso por outro programa ou sem permissão: {e}"),
+            });
+        }
+    }
+    let skipped = failed.len() as u32;
+    failed.truncate(MAX_FAILURES);
+    Ok(TrashResult { freed, moved, failed, skipped })
+}
+
+/// Abre o Explorer com o item selecionado.
+#[tauri::command]
+pub fn reveal(state: State<'_, AppState>, id: u32) -> Result<(), String> {
+    let path = {
+        let guard = state.tree.read().unwrap();
+        let t = guard.as_ref().ok_or_else(no_scan)?;
+        if !t.is_alive(id) {
+            return Err("Item não existe mais.".into());
+        }
+        t.path_of(id)
+    };
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("explorer.exe")
+            .raw_arg(format!("/select,\"{}\"", path.display()))
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+    }
+    Ok(())
+}

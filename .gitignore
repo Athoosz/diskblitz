@@ -1,0 +1,36 @@
+# --- Build e dependências ---
+/src-tauri/target/
+/src-tauri/gen/
+node_modules/
+/ui/dist/
+*.log
+
+# --- Ferramentas de IA e planejamento (não fazem parte do produto) ---
+.claude/
+.superpowers/
+docs/superpowers/
+docs/plans/
+docs/specs/
+CLAUDE.local.md
+.github/modernize/
+
+# --- Rascunhos e notas pessoais ---
+docs/MVP.md
+docs/private/
+*.local
+*.local.*
+scratch/
+
+# --- Segredos ---
+.env
+.env.*
+*.pem
+*.key
+
+# --- Editor e sistema ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

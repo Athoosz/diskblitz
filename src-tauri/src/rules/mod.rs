@@ -1,0 +1,183 @@
+//! Base de conhecimento de "lixo conhecido".
+//!
+//! Cada regra explica, em linguagem simples, O QUE é o item, SE é seguro apagar
+//! e COMO recuperar. As regras olham o contexto: `target/` só é cache do Rust se ao
+//! lado existir `Cargo.toml`.
+
+use serde::Serialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Safety {
+    /// Regenerável ou cache: pode ir para a Lixeira sem medo.
+    Seguro,
+    /// Provavelmente dispensável, mas vale olhar antes.
+    Revisar,
+    /// Do sistema: só explicamos; use a ferramenta do Windows.
+    Sistema,
+}
+
+#[derive(Debug)]
+pub enum Matcher {
+    /// Pasta com este nome (minúsculo). `siblings`: todos precisam existir ao lado.
+    /// Um item `"*.ext"` significa "qualquer arquivo com essa extensão".
+    Dir { name: &'static str, siblings: &'static [&'static str] },
+    /// Pasta cujo caminho termina com este trecho (minúsculo, separado por `\`).
+    PathEnds(&'static str),
+    /// Arquivo com este nome exato (minúsculo).
+    FileName(&'static str),
+    /// Arquivo por extensão, com tamanho/idade mínimos e trecho opcional no caminho.
+    FileExt {
+        exts: &'static [&'static str],
+        min_size: u64,
+        min_age_days: u32,
+        path_contains: Option<&'static str>,
+    },
+}
+
+#[derive(Debug)]
+pub struct Rule {
+    pub id: &'static str,
+    pub group: &'static str,
+    pub name: &'static str,
+    pub what: &'static str,
+    pub safety: Safety,
+    pub restore: &'static str,
+    pub matcher: Matcher,
+}
+
+/// Catálogo de regras (dados) em `catalog.rs`; avisos e exclusões em `policy.rs`.
+mod catalog;
+mod policy;
+
+pub use catalog::RULES;
+pub use policy::{caution, is_never_junk};
+
+
+/// `path_lower` precisa terminar exatamente no item (minúsculo, com `\`).
+pub(crate) fn path_ends(path_lower: &str, suffix: &str) -> bool {
+    if !path_lower.ends_with(suffix) {
+        return false;
+    }
+    let before = path_lower.len() - suffix.len();
+    before == 0 || path_lower.as_bytes()[before - 1] == b'\\'
+}
+
+fn sibling_present(siblings_lower: &[String], pattern: &str) -> bool {
+    if let Some(ext) = pattern.strip_prefix("*.") {
+        siblings_lower
+            .iter()
+            .any(|s| s.rsplit_once('.').map(|(_, e)| e == ext).unwrap_or(false))
+    } else {
+        siblings_lower.iter().any(|s| s == pattern)
+    }
+}
+
+/// Regra para uma pasta. `siblings_lower` inclui a própria pasta.
+pub fn match_dir(name_lower: &str, siblings_lower: &[String], path_lower: &str) -> Option<&'static Rule> {
+    if is_never_junk(path_lower) {
+        return None;
+    }
+    RULES.iter().find(|r| match &r.matcher {
+        Matcher::Dir { name, siblings } => {
+            *name == name_lower && siblings.iter().all(|p| sibling_present(siblings_lower, p))
+        }
+        Matcher::PathEnds(suffix) => path_ends(path_lower, suffix),
+        _ => false,
+    })
+}
+
+/// Regra para um arquivo.
+pub fn match_file(name_lower: &str, path_lower: &str, size: u64, age_days: i64) -> Option<&'static Rule> {
+    let ext = name_lower.rsplit_once('.').map(|(_, e)| e).unwrap_or("");
+    RULES.iter().find(|r| match &r.matcher {
+        Matcher::FileName(n) => *n == name_lower,
+        Matcher::FileExt { exts, min_size, min_age_days, path_contains } => {
+            exts.contains(&ext)
+                && size >= *min_size
+                && age_days >= *min_age_days as i64
+                && path_contains.map(|p| path_lower.contains(p)).unwrap_or(true)
+        }
+        _ => false,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::catalog::MB;
+    use super::*;
+
+    fn s(v: &[&str]) -> Vec<String> {
+        v.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn target_so_com_cargo_toml() {
+        let com = s(&["target", "cargo.toml", "src"]);
+        let sem = s(&["target", "readme.md"]);
+        assert_eq!(match_dir("target", &com, "c:\\p\\target").unwrap().id, "rust_target");
+        assert!(match_dir("target", &sem, "c:\\p\\target").is_none());
+    }
+
+    #[test]
+    fn unity_precisa_assets_e_projectsettings() {
+        let ok = s(&["library", "assets", "projectsettings"]);
+        let falta = s(&["library", "assets"]);
+        assert_eq!(match_dir("library", &ok, "c:\\g\\library").unwrap().id, "unity_library");
+        assert!(match_dir("library", &falta, "c:\\g\\library").is_none());
+    }
+
+    #[test]
+    fn dotnet_por_extensao() {
+        let ok = s(&["bin", "app.csproj"]);
+        assert_eq!(match_dir("bin", &ok, "c:\\x\\bin").unwrap().id, "dotnet_bin");
+        assert!(match_dir("bin", &s(&["bin"]), "c:\\x\\bin").is_none());
+    }
+
+    #[test]
+    fn caminho_respeita_limite_de_pasta() {
+        let none: Vec<String> = vec![];
+        assert_eq!(
+            match_dir("temp", &none, "c:\\users\\ana\\appdata\\local\\temp").unwrap().id,
+            "user_temp"
+        );
+        // "mywindows\temp" não pode casar com "windows\temp"
+        assert!(match_dir("temp", &none, "c:\\mywindows\\temp").is_none());
+    }
+
+    #[test]
+    fn instalador_antigo_so_em_downloads() {
+        let p = "c:\\users\\ana\\downloads\\setup.exe";
+        assert!(match_file("setup.exe", p, 50 * MB, 60).is_some());
+        assert!(match_file("setup.exe", p, 50 * MB, 5).is_none(), "recente demais");
+        assert!(match_file("setup.exe", "c:\\jogos\\setup.exe", 50 * MB, 60).is_none());
+    }
+
+    #[test]
+    fn shaders_exigem_decisao_do_usuario() {
+        assert!(caution("nvidia_cache").is_some());
+        assert!(caution("d3d_cache").is_some());
+        assert!(caution("node_modules").is_none());
+        // Quem tem aviso não pode ser "Seguro": o botão "selecionar tudo que é Seguro" os ignora.
+        for r in RULES.iter().filter(|r| caution(r.id).is_some() && r.id != "unity_library") {
+            assert_eq!(r.safety, Safety::Revisar, "{}", r.id);
+        }
+    }
+
+    #[test]
+    fn pacotes_globais_do_npm_nao_sao_lixo() {
+        let s = s(&["node_modules", "package.json"]);
+        assert!(match_dir("node_modules", &s, "c:\\users\\ana\\appdata\\roaming\\npm\\node_modules").is_none());
+        assert!(match_dir("node_modules", &s, "c:\\program files\\nodejs\\node_modules").is_none());
+        // node_modules que faz parte de um app instalado (Electron)
+        assert!(match_dir("node_modules", &s, "c:\\users\\ana\\appdata\\local\\programs\\app\\resources\\app\\node_modules").is_none());
+        assert!(match_dir("node_modules", &s, "c:\\git\\site\\node_modules").is_some());
+        // sem package.json ao lado: não é projeto, não mexe
+        assert!(match_dir("node_modules", &super::tests::s(&["node_modules"]), "c:\\git\\x\\node_modules").is_none());
+    }
+
+    #[test]
+    fn arquivos_de_sistema() {
+        assert_eq!(match_file("hiberfil.sys", "c:\\hiberfil.sys", 1, 0).unwrap().safety, Safety::Sistema);
+    }
+}

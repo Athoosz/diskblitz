@@ -1,0 +1,67 @@
+@import 'tailwindcss';
+
+/* Tokens do tema (viram classes: bg-panel, text-muted, border-line, text-c-video...). */
+@theme {
+  --color-bg: #0f1218;
+  --color-panel: #171b24;
+  --color-panel2: #1e2430;
+  --color-line: #2a3140;
+  --color-fg: #e6e9ef;
+  --color-muted: #8b93a7;
+  --color-accent: #38bd94;
+  --color-accent2: #2fa37f;
+  --color-warn: #facc15;
+  --color-danger: #f87171;
+
+  --color-c-folder: #4f7cc9;
+  --color-c-video: #e0566f;
+  --color-c-image: #e9a23b;
+  --color-c-audio: #a46be0;
+  --color-c-doc: #3fb87a;
+  --color-c-archive: #c9a227;
+  --color-c-app: #2aa9c4;
+  --color-c-code: #6d74e8;
+  --color-c-game: #d65aa8;
+  --color-c-other: #7c869b;
+
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+}
+
+html, body, #app { height: 100%; margin: 0; }
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font: 14px/1.45 var(--font-sans);
+  overflow: hidden;
+  user-select: none;
+}
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+select {
+  font: inherit; color: var(--color-fg); background: var(--color-panel2);
+  border: 1px solid var(--color-line); border-radius: 8px; padding: 6px 10px;
+}
+input[type='checkbox'] { width: 16px; height: 16px; accent-color: var(--color-accent); cursor: pointer; flex: none; }
+code { background: var(--color-panel2); padding: 1px 6px; border-radius: 4px; font-size: 12.5px; }
+b { font-weight: 600; }
+
+/* Botões e peças reutilizadas em várias telas. */
+@layer components {
+  .btn-primary { @apply rounded-lg px-3.5 py-2 transition-colors bg-accent font-semibold text-[#06140f] hover:not-disabled:bg-accent2; }
+  .btn-secondary { @apply rounded-lg px-3.5 py-2 transition-colors border border-line bg-panel2 hover:not-disabled:bg-[#262d3b]; }
+  .btn-ghost { @apply rounded-lg px-3.5 py-2 transition-colors bg-transparent text-muted hover:text-fg hover:bg-panel2; }
+  .btn-link { @apply rounded-lg bg-transparent px-1.5 py-0.5 text-[12.5px] text-muted hover:bg-panel2 hover:text-fg; }
+  .box { @apply mb-2.5 shrink-0 overflow-hidden rounded-xl border border-line bg-panel; }
+  .callout-ok { @apply mt-2 rounded-[10px] border px-3 py-2.5 text-[13px] border-accent/25 bg-accent/10; }
+  .callout-warn { @apply mt-2 rounded-[10px] border px-3 py-2.5 text-[13px] border-warn/25 bg-warn/10; }
+  .callout-err { @apply mt-2 rounded-[10px] border px-3 py-2.5 text-[13px] border-danger/25 bg-danger/10; }
+  .group-title { @apply mb-2 mt-4 shrink-0 text-xs uppercase tracking-wider text-muted; }
+  .toolbar { @apply flex shrink-0 flex-wrap items-center gap-2.5 py-3; }
+  .note { @apply text-[12.5px] text-muted; }
+  .empty { @apply m-auto p-8 text-center text-muted; }
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #2d3544; border-radius: 8px; border: 2px solid var(--color-panel); }
+::-webkit-scrollbar-track { background: transparent; }
+@keyframes flash { 50% { filter: brightness(1.6); } }

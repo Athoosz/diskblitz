@@ -1,0 +1,118 @@
+<p align="center">
+  <img src="assets/logo.png" alt="DiskBlitz" width="120" />
+</p>
+
+<h1 align="center">DiskBlitz</h1>
+
+<p align="center">
+  Descubra o que está ocupando espaço no seu PC, entenda o que é cada coisa<br />
+  e libere espaço com segurança. <b>Rápido, leve e feito para qualquer pessoa usar.</b>
+</p>
+
+<p align="center">
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white" />
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-Tauri%202-DEA584?logo=rust&logoColor=black" />
+  <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white" />
+  <img alt="Nada é apagado de vez" src="https://img.shields.io/badge/seguran%C3%A7a-s%C3%B3%20Lixeira-10B981" />
+</p>
+
+---
+
+## Por que o DiskBlitz
+
+Programas que mostram "o que ocupa espaço" costumam jogar uma lista de pastas técnicas na sua frente.
+O DiskBlitz faz o caminho inverso: **explica em português** o que cada item é, avisa o que é seguro
+apagar e **nunca apaga nada de vez**.
+
+| | |
+|---|---|
+| ⚡ **Rápido** | Varredura paralela em Rust: um disco inteiro em segundos ou poucos minutos, sem pesar no sistema. |
+| 🪶 **Leve** | Instalador de ~1,5 MB. Usa o WebView2 que já vem no Windows, sem navegador embutido. |
+| 🧠 **Entende o que encontra** | Reconhece lixo conhecido e diz *o que é*, *se é seguro* e *como recuperar*. |
+| ♻️ **Seguro** | Tudo vai para a **Lixeira do Windows** e pode ser restaurado. Arquivos de sistema são protegidos. |
+
+## O que ele faz
+
+- **Explorar**: mapa visual (treemap) clicável e lista ordenada, com navegação por pastas e "Mostrar no Explorer".
+- **Lixo conhecido**: `node_modules`, pastas `target` do Rust, `Library` do Unity, `bin/obj` do .NET, caches de
+  npm, pip, NuGet e Gradle, temporários, caches de navegador e de shaders, crash dumps e instaladores antigos.
+  Cada item traz um selo de segurança (**Seguro**, **Revisar** ou **Sistema**).
+- **Duplicatas**: compara por conteúdo (tamanho, início do arquivo e hash BLAKE3 do arquivo inteiro), não pelo nome.
+- **Esquecidos**: arquivos e pastas que não mudam há meses.
+- **Por tipo**: quanto ocupam vídeos, imagens, jogos, documentos e outros, com os maiores arquivos de cada tipo.
+
+### Segurança em primeiro lugar
+
+- **Só vai para a Lixeira.** Nada é excluído de forma permanente.
+- **Você revisa antes.** Toda limpeza mostra a lista e pede confirmação.
+- **Decisões que são suas** (como o cache de shaders de jogos) exigem um "entendi" explícito.
+- **Arquivos em uso são pulados.** O que estiver aberto por outro programa fica onde está e o resto é limpo.
+- **O núcleo recusa caminhos de sistema** (Windows, Arquivos de Programas, raiz do disco, pastas pessoais),
+  mesmo que a interface peça.
+- Links simbólicos e junctions não são seguidos. Arquivos da nuvem ainda não baixados contam como 0 bytes.
+
+## Instalação
+
+1. Baixe o instalador `DiskBlitz_x.y.z_x64-setup.exe` (veja [Gerar o instalador](#gerar-o-instalador)).
+2. Dê dois cliques e siga o instalador. Não precisa de mais nada.
+
+> O instalador ainda **não é assinado digitalmente**, então o Windows pode mostrar o aviso
+> "O Windows protegeu o seu computador". Clique em **Mais informações → Executar assim mesmo**.
+
+## Desenvolvimento
+
+### Requisitos
+
+- Windows 10/11 com WebView2 (já incluído nas versões atuais)
+- [Rust](https://rustup.rs) (toolchain MSVC) e Build Tools do Visual Studio
+- [Node.js](https://nodejs.org) 20 ou mais novo
+
+### Rodar
+
+```powershell
+npm run setup   # instala as dependências (raiz e ui/), uma vez
+npm run dev     # abre o app em modo desenvolvimento
+```
+
+A primeira execução compila o Rust e demora alguns minutos; as seguintes são rápidas.
+
+### Gerar o instalador
+
+```powershell
+npm run build   # gera o .exe em src-tauri\target\release\bundle\nsis
+```
+
+### Testar
+
+```powershell
+npm run check   # checagem de tipos da interface + testes da interface + testes do Rust
+```
+
+## Estrutura
+
+```
+src-tauri/   núcleo em Rust: varredura, regras, análises, segurança, comandos
+ui/          interface em Svelte 5 + TypeScript + Tailwind v4
+assets/      logo
+docs/        documentação (arquitetura e decisões)
+tools/       utilitários (gerador de ícones)
+```
+
+A arquitetura em camadas, as regras de dependência entre módulos e as decisões fixas do projeto estão em
+**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+## Contribuindo
+
+A contribuição mais simples é **ensinar o DiskBlitz a reconhecer um novo tipo de lixo**:
+
+1. Acrescente uma `Rule` em [`src-tauri/src/rules/catalog.rs`](src-tauri/src/rules/catalog.rs) com o que é, o nível de
+   segurança, como recuperar e como reconhecer (de preferência usando o contexto, como arquivos vizinhos).
+2. Escreva um teste que prove que a regra acerta o que deve e não pega o que não deve.
+3. Rode `npm run check`.
+
+O passo a passo completo está na seção "Como estender" da arquitetura.
+Dúvidas e ideias são bem-vindas nas *issues*.
+
+## Licença
+
+Ainda não definida. Até que uma licença seja adicionada, todos os direitos permanecem reservados ao autor.
