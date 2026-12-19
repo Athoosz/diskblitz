@@ -53,11 +53,20 @@
         {#if cautions.length}
           <label class="mt-3 flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-warn/40 px-3 py-2.5 text-[13px]">
             <input type="checkbox" bind:checked={ack} />
-            <span>Entendi: não perco dados, mas alguns jogos/projetos podem ficar mais lentos na primeira vez. Quero apagar mesmo assim.</span>
+            <span>Entendi o aviso acima e quero mover para a Lixeira mesmo assim.</span>
           </label>
         {/if}
+        {#if trash.busy}
+          <div class="mt-3.5 rounded-[10px] border border-line px-3.5 py-2.5 text-[13px]" role="status" aria-live="polite">
+            <div class="mb-1.5 flex items-center justify-between gap-3">
+              <span>Movendo para a Lixeira…{trash.progress ? ` ${num(trash.progress.done)} itens verificados` : ''}</span>
+            </div>
+            <div class="h-1.5 overflow-hidden rounded-full bg-panel2"><span class="block h-full w-1/3 animate-pulse rounded-full bg-accent"></span></div>
+            {#if trash.progress}<div class="mt-1.5 truncate text-xs text-muted">{trash.progress.current}</div>{/if}
+          </div>
+        {/if}
         <div class="mt-3.5 flex justify-end gap-2">
-          <button class="btn-secondary" onclick={() => trash.close()}>Cancelar</button>
+          <button class="btn-secondary" disabled={trash.busy} onclick={() => trash.close()}>Cancelar</button>
           <button class="btn-primary" disabled={!canGo} onclick={() => trash.run()}>
             {trash.busy ? 'Movendo para a Lixeira…' : `Mover ${num(items.length)} ${items.length === 1 ? 'item' : 'itens'} (${bytes(selection.size)})`}
           </button>

@@ -180,4 +180,56 @@ mod tests {
     fn arquivos_de_sistema() {
         assert_eq!(match_file("hiberfil.sys", "c:\\hiberfil.sys", 1, 0).unwrap().safety, Safety::Sistema);
     }
+
+    #[test]
+    fn ids_unicos_e_textos_preenchidos() {
+        let mut ids = std::collections::HashSet::new();
+        for r in RULES {
+            assert!(ids.insert(r.id), "id repetido: {}", r.id);
+            assert!(!r.what.is_empty() && !r.restore.is_empty() && !r.name.is_empty(), "texto vazio em {}", r.id);
+        }
+    }
+
+    #[test]
+    fn caches_de_apps_e_jogos() {
+        let none: Vec<String> = vec![];
+        let id = |p: &str| match_dir(p.rsplit('\\').next().unwrap(), &none, p).map(|r| r.id);
+        assert_eq!(id("c:\\users\\ana\\appdata\\roaming\\discord\\cache"), Some("discord_cache"));
+        assert_eq!(id("d:\\steamlibrary\\steamapps\\shadercache"), Some("steam_shadercache"));
+        assert_eq!(id("c:\\users\\ana\\.m2\\repository"), Some("maven"));
+        assert_eq!(id("c:\\users\\ana\\.cache\\huggingface"), Some("huggingface"));
+        // pasta com o mesmo nome em outro lugar não é lixo
+        assert_eq!(id("c:\\meus\\discord\\cache"), None);
+    }
+
+    #[test]
+    fn firefox_e_caches_de_python_por_nome() {
+        let none: Vec<String> = vec![];
+        assert_eq!(match_dir("cache2", &none, "c:\\u\\appdata\\local\\mozilla\\firefox\\profiles\\x\\cache2").unwrap().id, "firefox_cache");
+        assert_eq!(match_dir(".pytest_cache", &none, "c:\\p\\.pytest_cache").unwrap().id, "pytest_cache");
+        assert_eq!(match_dir(".angular", &s(&[".angular", "angular.json"]), "c:\\p\\.angular").unwrap().id, "angular_cache");
+        assert!(match_dir(".angular", &s(&[".angular"]), "c:\\p\\.angular").is_none());
+    }
+
+    #[test]
+    fn disco_do_docker_so_e_explicado() {
+        let r = match_file("ext4.vhdx", "c:\\users\\ana\\appdata\\local\\docker\\wsl\\data\\ext4.vhdx", 8 * 1024 * MB, 0).unwrap();
+        assert_eq!(r.id, "docker_disk");
+        assert_eq!(r.safety, Safety::Sistema);
+        assert!(match_file("pequeno.vhdx", "c:\\x\\pequeno.vhdx", 10 * MB, 0).is_none());
+    }
+
+    #[test]
+    fn download_incompleto_so_se_parado() {
+        assert!(match_file("a.crdownload", "c:\\u\\downloads\\a.crdownload", 50 * MB, 10).is_some());
+        assert!(match_file("a.crdownload", "c:\\u\\downloads\\a.crdownload", 50 * MB, 0).is_none(), "download em andamento não");
+    }
+
+    #[test]
+    fn escolhas_do_usuario_pedem_aviso() {
+        for id in ["huggingface", "ollama", "spotify_cache", "android_avd", "steam_shadercache"] {
+            assert!(caution(id).is_some(), "{id} deveria exigir confirmação");
+        }
+        assert!(caution("discord_cache").is_none());
+    }
 }

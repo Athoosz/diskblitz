@@ -4,6 +4,7 @@
 mod analysis;
 mod commands;
 mod dupes;
+mod history;
 mod rules;
 mod safety;
 mod scan;
@@ -24,6 +25,7 @@ fn main() {
             commands::analyze::duplicates,
             commands::actions::move_to_trash,
             commands::actions::reveal,
+            commands::history::history,
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o DiskBlitz");

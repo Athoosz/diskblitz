@@ -49,3 +49,6 @@ export interface TrashResult { freed: number; moved: number[]; failed: Failure[]
 export interface Selected {
   id: number; name: string; path: string; size: number; safety?: Safety; title?: string;
 }
+export interface TrashProgress { done: number; current: string }
+export interface HistoryEntry { when: number; freed: number; items: number }
+export interface History { total_freed: number; runs: number; last: HistoryEntry | null }

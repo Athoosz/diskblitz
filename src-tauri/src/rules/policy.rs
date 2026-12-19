@@ -6,7 +6,7 @@ use super::path_ends;
 /// recriar depende de quais jogos/projetos a pessoa usa. A interface exige confirmação explícita.
 pub fn caution(rule_id: &str) -> Option<&'static str> {
     match rule_id {
-        "nvidia_cache" | "d3d_cache" => Some(
+        "nvidia_cache" | "d3d_cache" | "steam_shadercache" => Some(
             "Alguns jogos (principalmente os mais novos e pesados) recompilam os shaders na primeira vez \
              que você joga depois da limpeza. Isso pode causar travadinhas e telas de carregamento bem \
              mais longas até o cache se formar de novo. Se você joga um jogo assim com frequência, \
@@ -17,6 +17,19 @@ pub fn caution(rule_id: &str) -> Option<&'static str> {
             "Em projetos grandes, o Unity pode levar de alguns minutos a bastante tempo para reimportar \
              tudo na próxima vez que o projeto for aberto. Se você não vai abrir esse projeto tão cedo, \
              vale limpar.",
+        ),
+        "huggingface" | "ollama" | "torch_cache" => Some(
+            "Modelos de IA costumam ser arquivos de vários GB. Apagar não perde seus programas, mas \
+             baixar de novo pode levar bastante tempo e internet. Se você ainda usa algum desses \
+             modelos, prefira manter.",
+        ),
+        "spotify_cache" => Some(
+            "As músicas que você baixou para ouvir offline também ficam aqui e precisarão ser \
+             baixadas de novo.",
+        ),
+        "android_avd" => Some(
+            "Cada emulador guarda os apps e dados instalados nele. Se você ainda usa algum, os dados \
+             de dentro dele serão perdidos.",
         ),
         _ => None,
     }

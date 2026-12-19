@@ -3,9 +3,10 @@
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 
 use super::{no_scan, AppState, BusyGuard};
+use crate::history::{self, Entry};
 use crate::safety;
 use crate::trasher::{self, best_effort, Outcome};
 
@@ -24,6 +25,13 @@ pub struct TrashResult {
     skipped: u32,
 }
 
+/// Andamento da limpeza (evento `trash-progress`): quantos itens já foram tentados e qual é o atual.
+#[derive(Serialize, Clone)]
+struct TrashProgress {
+    done: u32,
+    current: String,
+}
+
 /// Quantos itens pulados a interface recebe com detalhe (o resto só entra na contagem).
 const MAX_FAILURES: usize = 100;
 
@@ -31,7 +39,7 @@ const MAX_FAILURES: usize = 100;
 /// O que estiver em uso é pulado e o resto segue: uma pasta com um arquivo aberto
 /// não impede a limpeza dos demais.
 #[tauri::command]
-pub async fn move_to_trash(state: State<'_, AppState>, ids: Vec<u32>) -> Result<TrashResult, String> {
+pub async fn move_to_trash(app: AppHandle, state: State<'_, AppState>, ids: Vec<u32>) -> Result<TrashResult, String> {
     let _busy = BusyGuard::take(&state.busy)?;
     let home = dirs::home_dir();
 
@@ -61,8 +69,20 @@ pub async fn move_to_trash(state: State<'_, AppState>, ids: Vec<u32>) -> Result<
     };
 
     // 2) Move um por um (um erro não impede os outros), fora do lock.
+    let emitter = app.clone();
     let results = tauri::async_runtime::spawn_blocking(move || {
-        let del = |p: &Path| trash::delete(p).map_err(|e| e.to_string());
+        let done = std::cell::Cell::new(0u32);
+        let last_emit = std::cell::Cell::new(std::time::Instant::now());
+        let del = |p: &Path| {
+            done.set(done.get() + 1);
+            // No máximo ~8 avisos por segundo, para não sobrecarregar a interface.
+            if last_emit.get().elapsed() >= std::time::Duration::from_millis(120) {
+                last_emit.set(std::time::Instant::now());
+                let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                let _ = emitter.emit("trash-progress", TrashProgress { done: done.get(), current: name });
+            }
+            trash::delete(p).map_err(|e| e.to_string())
+        };
         jobs.into_iter()
             .map(|(id, path)| {
                 let mut out = Outcome::default();
@@ -92,6 +112,16 @@ pub async fn move_to_trash(state: State<'_, AppState>, ids: Vec<u32>) -> Result<
                 path: p.to_string_lossy().into_owned(),
                 reason: format!("Em uso por outro programa ou sem permissão: {e}"),
             });
+        }
+    }
+    if freed > 0 {
+        if let Some(file) = super::history::file(&app) {
+            let when = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(0);
+            // Histórico é um extra: se não der para gravar, a limpeza continua válida.
+            let _ = history::append(&file, Entry { when, freed, items: moved.len() as u32 });
         }
     }
     let skipped = failed.len() as u32;

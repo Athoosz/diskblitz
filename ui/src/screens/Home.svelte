@@ -4,10 +4,14 @@
   import { bytes, pct } from '../lib/format';
   import { session } from '../lib/state/session.svelte';
   import { toast } from '../lib/state/toast.svelte';
-  import type { Places } from '../lib/types';
+  import type { History, Places } from '../lib/types';
 
   let data = $state<Places>({ drives: [], places: [] });
-  onMount(() => { api.places().then((p) => (data = p)).catch((e) => toast.show(String(e))); });
+  let history = $state<History | null>(null);
+  onMount(() => {
+    api.history().then((h) => (history = h)).catch(() => {});
+    api.places().then((p) => (data = p)).catch((e) => toast.show(String(e)));
+  });
 
   async function pick() {
     const path = await api.pickFolder();
@@ -21,6 +25,12 @@
     Escolha um disco ou uma pasta. O DiskBlitz mostra o que ocupa mais espaço, <b class="text-fg">explica o que é cada coisa</b>
     e ajuda a liberar com segurança: nada é apagado sem você confirmar, e tudo vai para a <b class="text-fg">Lixeira</b>.
   </p>
+
+  {#if history && history.total_freed > 0}
+    <div class="callout-ok mt-5 max-w-[720px]">
+      ✅ Você já liberou <b>{bytes(history.total_freed)}</b> com o DiskBlitz em {history.runs} {history.runs === 1 ? 'limpeza' : 'limpezas'}.
+    </div>
+  {/if}
 
   <h3 class="mb-2.5 mt-7 text-xs font-semibold uppercase tracking-widest text-muted">Discos</h3>
   <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">

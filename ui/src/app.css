@@ -65,3 +65,15 @@ b { font-weight: 600; }
 ::-webkit-scrollbar-thumb { background: #2d3544; border-radius: 8px; border: 2px solid var(--color-panel); }
 ::-webkit-scrollbar-track { background: transparent; }
 @keyframes flash { 50% { filter: brightness(1.6); } }
+
+/* Barra de progresso sem porcentagem conhecida: um trecho que desliza. */
+@keyframes slide {
+  0% { left: -35%; }
+  100% { left: 100%; }
+}
+.indeterminate {
+  animation: slide 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .indeterminate { animation: none; left: 0; width: 100%; opacity: 0.5; }
+}

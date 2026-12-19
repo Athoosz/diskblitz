@@ -8,6 +8,8 @@ const CACHE: &str = "Caches e temporários";
 const SYS: &str = "Sistema";
 const DL: &str = "Downloads antigos";
 const LOGS: &str = "Logs e despejos";
+const APPS: &str = "Apps e jogos";
+const AI: &str = "Modelos de IA";
 
 pub static RULES: &[Rule] = &[
     // ---------- Desenvolvimento ----------
@@ -113,6 +115,114 @@ pub static RULES: &[Rule] = &[
         safety: Safety::Revisar, restore: "O Cargo baixa de novo no próximo build.",
         matcher: Matcher::PathEnds(".cargo\\registry"),
     },
+    Rule {
+        id: "maven", group: DEV, name: "Repositório local do Maven",
+        what: "Bibliotecas Java já baixadas pelo Maven. Só ficam aqui as que o Maven pode baixar de novo.",
+        safety: Safety::Revisar, restore: "O Maven baixa de novo no próximo build (precisa de internet). Artefatos instalados só localmente (`mvn install`) seriam perdidos.",
+        matcher: Matcher::PathEnds(".m2\\repository"),
+    },
+    Rule {
+        id: "yarn_cache", group: DEV, name: "Cache do Yarn",
+        what: "Cópias de pacotes que o Yarn já baixou, para instalar mais rápido.",
+        safety: Safety::Seguro, restore: "O Yarn baixa de novo quando precisar.",
+        matcher: Matcher::PathEnds("appdata\\local\\yarn\\cache"),
+    },
+    Rule {
+        id: "pnpm_store", group: DEV, name: "Armazém do pnpm",
+        what: "Pacotes compartilhados pelo pnpm entre seus projetos. Os projetos continuam funcionando, mas o pnpm precisará baixar de novo na próxima instalação.",
+        safety: Safety::Revisar, restore: "Rode `pnpm install` nos projetos; ele baixa o que faltar.",
+        matcher: Matcher::PathEnds("appdata\\local\\pnpm\\store"),
+    },
+    Rule {
+        id: "go_build", group: DEV, name: "Cache de compilação do Go",
+        what: "Resultados de compilações anteriores de projetos Go.",
+        safety: Safety::Seguro, restore: "É recriado na próxima compilação.",
+        matcher: Matcher::PathEnds("appdata\\local\\go-build"),
+    },
+    Rule {
+        id: "go_mod", group: DEV, name: "Módulos do Go",
+        what: "Bibliotecas Go já baixadas.",
+        safety: Safety::Revisar, restore: "O Go baixa de novo com `go mod download`.",
+        matcher: Matcher::PathEnds("go\\pkg\\mod"),
+    },
+    Rule {
+        id: "composer", group: DEV, name: "Cache do Composer (PHP)",
+        what: "Pacotes PHP já baixados pelo Composer.",
+        safety: Safety::Seguro, restore: "O Composer baixa de novo quando precisar.",
+        matcher: Matcher::PathEnds("appdata\\local\\composer\\cache"),
+    },
+    Rule {
+        id: "nuget_http", group: DEV, name: "Cache de rede do NuGet",
+        what: "Respostas e pacotes em cache do NuGet.",
+        safety: Safety::Seguro, restore: "O NuGet recria ao restaurar pacotes.",
+        matcher: Matcher::PathEnds("appdata\\local\\nuget\\v3-cache"),
+    },
+    Rule {
+        id: "pub_cache", group: DEV, name: "Cache do Dart/Flutter (pub)",
+        what: "Pacotes Dart e Flutter já baixados.",
+        safety: Safety::Seguro, restore: "Rode `flutter pub get` nos projetos.",
+        matcher: Matcher::PathEnds("appdata\\local\\pub\\cache"),
+    },
+    Rule {
+        id: "android_avd", group: DEV, name: "Emuladores Android (AVD)",
+        what: "Discos virtuais dos celulares simulados do Android Studio. Costumam ter vários GB cada.",
+        safety: Safety::Revisar, restore: "Crie o emulador de novo no Device Manager do Android Studio. Dados dentro do emulador seriam perdidos.",
+        matcher: Matcher::PathEnds(".android\\avd"),
+    },
+    Rule {
+        id: "svelte_kit", group: DEV, name: "Build do SvelteKit (.svelte-kit)",
+        what: "Saída de build/cache de um projeto SvelteKit.",
+        safety: Safety::Seguro, restore: "Rode `npm run dev` ou `npm run build`.",
+        matcher: Matcher::Dir { name: ".svelte-kit", siblings: &["package.json"] },
+    },
+    Rule {
+        id: "angular_cache", group: DEV, name: "Cache do Angular (.angular)",
+        what: "Cache de build de um projeto Angular.",
+        safety: Safety::Seguro, restore: "É recriado no próximo build.",
+        matcher: Matcher::Dir { name: ".angular", siblings: &["angular.json"] },
+    },
+    Rule {
+        id: "pytest_cache", group: DEV, name: "Cache do pytest",
+        what: "Resultados de testes anteriores do pytest.",
+        safety: Safety::Seguro, restore: "É recriado ao rodar os testes.",
+        matcher: Matcher::Dir { name: ".pytest_cache", siblings: &[] },
+    },
+    Rule {
+        id: "mypy_cache", group: DEV, name: "Cache do mypy",
+        what: "Cache do verificador de tipos mypy.",
+        safety: Safety::Seguro, restore: "É recriado na próxima checagem.",
+        matcher: Matcher::Dir { name: ".mypy_cache", siblings: &[] },
+    },
+    Rule {
+        id: "ruff_cache", group: DEV, name: "Cache do Ruff",
+        what: "Cache do analisador de código Ruff.",
+        safety: Safety::Seguro, restore: "É recriado na próxima análise.",
+        matcher: Matcher::Dir { name: ".ruff_cache", siblings: &[] },
+    },
+    Rule {
+        id: "tox", group: DEV, name: "Ambientes do tox (.tox)",
+        what: "Ambientes virtuais Python criados pelo tox para os testes.",
+        safety: Safety::Seguro, restore: "O tox recria ao rodar de novo.",
+        matcher: Matcher::Dir { name: ".tox", siblings: &[] },
+    },
+    Rule {
+        id: "huggingface", group: AI, name: "Modelos de IA baixados (Hugging Face)",
+        what: "Modelos de IA que programas Python baixaram. Costumam ocupar dezenas de GB.",
+        safety: Safety::Revisar, restore: "Baixados de novo quando um programa pedir, mas pode ser um download muito grande.",
+        matcher: Matcher::PathEnds(".cache\\huggingface"),
+    },
+    Rule {
+        id: "ollama", group: AI, name: "Modelos do Ollama",
+        what: "Modelos de linguagem baixados pelo Ollama para rodar no seu PC.",
+        safety: Safety::Revisar, restore: "Baixe de novo com `ollama pull <modelo>`; modelos grandes levam tempo e internet.",
+        matcher: Matcher::PathEnds(".ollama\\models"),
+    },
+    Rule {
+        id: "torch_cache", group: AI, name: "Modelos do PyTorch",
+        what: "Modelos pré-treinados que o PyTorch baixou.",
+        safety: Safety::Revisar, restore: "Baixados de novo quando o código pedir.",
+        matcher: Matcher::PathEnds(".cache\\torch"),
+    },
     // ---------- Caches e temporários ----------
     Rule {
         id: "user_temp", group: CACHE, name: "Temporários do usuário",
@@ -163,6 +273,108 @@ pub static RULES: &[Rule] = &[
         matcher: Matcher::PathEnds("appdata\\local\\nvidia\\dxcache"),
     },
     Rule {
+        id: "discord_cache", group: APPS, name: "Cache do Discord",
+        what: "Imagens e arquivos de conversas guardados para abrir mais rápido. Feche o Discord antes.",
+        safety: Safety::Seguro, restore: "O Discord recria enquanto você usa.",
+        matcher: Matcher::PathEnds("appdata\\roaming\\discord\\cache"),
+    },
+    Rule {
+        id: "discord_code", group: APPS, name: "Código em cache do Discord",
+        what: "Código do aplicativo guardado para o Discord abrir mais rápido. Feche o Discord antes.",
+        safety: Safety::Seguro, restore: "O Discord recria ao abrir.",
+        matcher: Matcher::PathEnds("appdata\\roaming\\discord\\code cache"),
+    },
+    Rule {
+        id: "slack_cache", group: APPS, name: "Cache do Slack",
+        what: "Imagens e arquivos guardados para o Slack abrir mais rápido. Feche o Slack antes.",
+        safety: Safety::Seguro, restore: "O Slack recria enquanto você usa.",
+        matcher: Matcher::PathEnds("appdata\\roaming\\slack\\cache"),
+    },
+    Rule {
+        id: "teams_cache", group: APPS, name: "Cache do Teams",
+        what: "Arquivos guardados para o Microsoft Teams (versão clássica) abrir mais rápido. Feche o Teams antes.",
+        safety: Safety::Seguro, restore: "O Teams recria ao abrir.",
+        matcher: Matcher::PathEnds("appdata\\roaming\\microsoft\\teams\\cache"),
+    },
+    Rule {
+        id: "spotify_cache", group: APPS, name: "Cache e músicas offline do Spotify",
+        what: "Músicas ouvidas recentemente e as baixadas para ouvir offline. Feche o Spotify antes.",
+        safety: Safety::Revisar, restore: "O Spotify baixa de novo; as músicas offline precisam ser baixadas outra vez.",
+        matcher: Matcher::PathEnds("appdata\\local\\spotify\\storage"),
+    },
+    Rule {
+        id: "steam_htmlcache", group: APPS, name: "Cache da loja da Steam",
+        what: "Páginas da loja e da comunidade guardadas pela Steam.",
+        safety: Safety::Seguro, restore: "A Steam recria ao abrir.",
+        matcher: Matcher::PathEnds("appdata\\local\\steam\\htmlcache"),
+    },
+    Rule {
+        id: "steam_shadercache", group: APPS, name: "Cache de shaders da Steam",
+        what: "Shaders já compilados dos seus jogos da Steam, que evitam travadinhas. Apagar não perde jogos nem saves.",
+        safety: Safety::Revisar, restore: "A Steam recompila durante o jogo; a primeira execução de cada jogo fica mais lenta.",
+        matcher: Matcher::PathEnds("steamapps\\shadercache"),
+    },
+    Rule {
+        id: "adobe_media_cache", group: APPS, name: "Cache de mídia da Adobe",
+        what: "Arquivos de áudio e vídeo pré-processados pelo Premiere e After Effects. Podem ocupar muitos GB.",
+        safety: Safety::Seguro, restore: "Os programas recriam ao abrir o projeto (a primeira vez demora mais).",
+        matcher: Matcher::PathEnds("appdata\\roaming\\adobe\\common\\media cache files"),
+    },
+    Rule {
+        id: "adobe_media_db", group: APPS, name: "Banco de mídia da Adobe",
+        what: "Índice dos arquivos de mídia usados pelo Premiere e After Effects.",
+        safety: Safety::Seguro, restore: "Os programas recriam ao abrir.",
+        matcher: Matcher::PathEnds("appdata\\roaming\\adobe\\common\\media cache"),
+    },
+    Rule {
+        id: "chrome_code_cache", group: CACHE, name: "Código em cache do Chrome",
+        what: "Código de sites guardado para abrirem mais rápido. Feche o navegador antes.",
+        safety: Safety::Seguro, restore: "O navegador recria enquanto você navega.",
+        matcher: Matcher::PathEnds("google\\chrome\\user data\\default\\code cache"),
+    },
+    Rule {
+        id: "chrome_gpu_cache", group: CACHE, name: "Cache gráfico do Chrome",
+        what: "Dados gráficos em cache do Chrome. Feche o navegador antes.",
+        safety: Safety::Seguro, restore: "O navegador recria ao abrir.",
+        matcher: Matcher::PathEnds("google\\chrome\\user data\\default\\gpucache"),
+    },
+    Rule {
+        id: "edge_code_cache", group: CACHE, name: "Código em cache do Edge",
+        what: "Código de sites guardado para abrirem mais rápido. Feche o navegador antes.",
+        safety: Safety::Seguro, restore: "O navegador recria enquanto você navega.",
+        matcher: Matcher::PathEnds("microsoft\\edge\\user data\\default\\code cache"),
+    },
+    Rule {
+        id: "edge_gpu_cache", group: CACHE, name: "Cache gráfico do Edge",
+        what: "Dados gráficos em cache do Edge. Feche o navegador antes.",
+        safety: Safety::Seguro, restore: "O navegador recria ao abrir.",
+        matcher: Matcher::PathEnds("microsoft\\edge\\user data\\default\\gpucache"),
+    },
+    Rule {
+        id: "brave_cache", group: CACHE, name: "Cache do Brave",
+        what: "Cópias de páginas e imagens para o Brave abrir sites mais rápido. Feche o navegador antes.",
+        safety: Safety::Seguro, restore: "O navegador recria enquanto você navega.",
+        matcher: Matcher::PathEnds("bravesoftware\\brave-browser\\user data\\default\\cache"),
+    },
+    Rule {
+        id: "firefox_cache", group: CACHE, name: "Cache do Firefox",
+        what: "Cópias de páginas e imagens para o Firefox abrir sites mais rápido. Feche o navegador antes.",
+        safety: Safety::Seguro, restore: "O navegador recria enquanto você navega.",
+        matcher: Matcher::Dir { name: "cache2", siblings: &[] },
+    },
+    Rule {
+        id: "inetcache", group: CACHE, name: "Cache de internet do Windows",
+        what: "Arquivos temporários de navegação guardados pelo Windows e por programas que usam a internet.",
+        safety: Safety::Seguro, restore: "O Windows recria quando precisar.",
+        matcher: Matcher::PathEnds("appdata\\local\\microsoft\\windows\\inetcache"),
+    },
+    Rule {
+        id: "wer_user", group: LOGS, name: "Relatórios de erros do Windows",
+        what: "Relatórios de falhas de programas guardados para enviar à Microsoft.",
+        safety: Safety::Seguro, restore: "Não precisa.",
+        matcher: Matcher::PathEnds("appdata\\local\\microsoft\\windows\\wer"),
+    },
+    Rule {
         id: "crash_dumps", group: LOGS, name: "Despejos de falhas (CrashDumps)",
         what: "Cópias da memória de programas que travaram. Só servem para desenvolvedores investigarem a falha.",
         safety: Safety::Seguro, restore: "Não precisa.",
@@ -205,6 +417,24 @@ pub static RULES: &[Rule] = &[
         safety: Safety::Sistema, restore: "Gerenciado automaticamente pelo Windows.",
         matcher: Matcher::FileName("swapfile.sys"),
     },
+    Rule {
+        id: "windows_bt", group: SYS, name: "Arquivos de atualização do Windows ($WINDOWS.~BT)",
+        what: "Restos de uma atualização grande do Windows, mantidos para permitir voltar atrás ou continuar a instalação.",
+        safety: Safety::Sistema, restore: "Remova pela Limpeza de Disco → \"Limpar arquivos do sistema\".",
+        matcher: Matcher::Dir { name: "$windows.~bt", siblings: &[] },
+    },
+    Rule {
+        id: "windows_ws", group: SYS, name: "Download de atualização do Windows ($WINDOWS.~WS)",
+        what: "Arquivos de instalação baixados para atualizar o Windows.",
+        safety: Safety::Sistema, restore: "Remova pela Limpeza de Disco → \"Limpar arquivos do sistema\".",
+        matcher: Matcher::Dir { name: "$windows.~ws", siblings: &[] },
+    },
+    Rule {
+        id: "docker_disk", group: SYS, name: "Disco do Docker/WSL",
+        what: "Imagem de disco virtual (.vhdx) onde o Docker Desktop e o WSL guardam imagens, containers e arquivos do Linux. Pode ocupar dezenas de GB e apagar o arquivo destrói tudo que está dentro.",
+        safety: Safety::Sistema, restore: "Libere espaço por dentro: `docker system prune -a` e depois compacte o disco virtual (Docker Desktop → Troubleshoot, ou `wsl --manage <distro> --resize`).",
+        matcher: Matcher::FileExt { exts: &["vhdx"], min_size: 1024 * MB, min_age_days: 0, path_contains: None },
+    },
     // ---------- Arquivos ----------
     Rule {
         id: "dmp", group: LOGS, name: "Despejo de memória (.dmp)",
@@ -239,5 +469,11 @@ pub static RULES: &[Rule] = &[
             min_age_days: 90,
             path_contains: Some("\\downloads\\"),
         },
+    },
+    Rule {
+        id: "partial_downloads", group: DL, name: "Downloads incompletos",
+        what: "Downloads que não terminaram (.crdownload, .part) e estão parados há mais de uma semana.",
+        safety: Safety::Revisar, restore: "Baixe de novo pelo site de origem.",
+        matcher: Matcher::FileExt { exts: &["crdownload", "part", "partial"], min_size: 1 * MB, min_age_days: 7, path_contains: None },
     },
 ];

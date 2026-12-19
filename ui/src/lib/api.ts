@@ -3,7 +3,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import type {
-  Children, DupGroup, DupProgress, Forgotten, JunkHit, Overview, Places, Progress, Summary, TrashResult,
+  Children, DupGroup, DupProgress, Forgotten, History, JunkHit, Overview, Places, Progress, Summary, TrashProgress,
+  TrashResult,
 } from './types';
 
 export const api = {
@@ -16,9 +17,11 @@ export const api = {
   forgotten: (days: number, minMb: number) => invoke<Forgotten[]>('forgotten', { days, minMb }),
   duplicates: (minMb: number) => invoke<DupGroup[]>('duplicates', { minMb }),
   moveToTrash: (ids: number[]) => invoke<TrashResult>('move_to_trash', { ids }),
+  history: () => invoke<History>('history'),
   reveal: (id: number) => invoke<void>('reveal', { id }),
   pickFolder: () =>
     open({ directory: true, multiple: false, title: 'Escolha a pasta para analisar' }) as Promise<string | null>,
   onScanProgress: (fn: (p: Progress) => void) => listen<Progress>('scan-progress', (e) => fn(e.payload)),
+  onTrashProgress: (fn: (p: TrashProgress) => void) => listen<TrashProgress>('trash-progress', (e) => fn(e.payload)),
   onDupesProgress: (fn: (p: DupProgress) => void) => listen<DupProgress>('dupes-progress', (e) => fn(e.payload)),
 };

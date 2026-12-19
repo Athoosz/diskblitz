@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import ItemList from '../../components/ItemList.svelte';
   import ItemRow from '../../components/ItemRow.svelte';
+  import ProgressBar from '../../components/ProgressBar.svelte';
   import Spinner from '../../components/Spinner.svelte';
   import Tag from '../../components/Tag.svelte';
   import { api } from '../../lib/api';
@@ -28,9 +29,13 @@
       id: f.id, name: lastPart(f.path), path: f.path, size: g.size, safety: 'revisar' as const,
       title: describe(f.path, { isDir: false }).title,
     }))));
+  // A cada busca nova, começa do zero (sem sobras da anterior).
+  $effect(() => { if (session.dupesBusy) progress = null; });
+  const percent = $derived(progress && progress.total > 0 ? Math.min(100, (progress.done / progress.total) * 100) : null);
+  const step = $derived(progress ? (progress.stage.includes('início') ? 1 : 2) : 0);
   const status = $derived(progress
-    ? `${progress.stage}: ${num(progress.done)} de ${num(progress.total)} (${progress.total ? Math.floor((progress.done / progress.total) * 100) : 0}%)`
-    : 'Preparando…');
+    ? `Etapa ${step} de 2 · ${progress.stage}: ${num(progress.done)} de ${num(progress.total)}${percent != null ? ` (${Math.floor(percent)}%)` : ''}`
+    : 'Preparando: agrupando arquivos pelo tamanho…');
 </script>
 
 <div class="toolbar">
@@ -47,7 +52,8 @@
 {#if session.dupesBusy}
   <div class="empty">
     <Spinner />
-    <div class="note">{status}</div>
+    <div class="mb-2.5"><ProgressBar value={percent} label="Progresso da busca de duplicatas" /></div>
+    <div class="note" role="status" aria-live="polite">{status}</div>
     <button class="btn-secondary mt-3" onclick={() => api.cancel()}>Cancelar</button>
   </div>
 {:else if !session.dupes}

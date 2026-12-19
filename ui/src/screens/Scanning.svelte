@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api } from '../lib/api';
+  import ProgressBar from '../components/ProgressBar.svelte';
   import Spinner from '../components/Spinner.svelte';
   import { bytes, duration, num } from '../lib/format';
   import { session } from '../lib/state/session.svelte';
@@ -35,11 +36,7 @@
       <div class="flex flex-col"><b class="text-[26px] tabular-nums">{v}</b><span class="text-[12.5px] text-muted">{l}</span></div>
     {/each}
   </div>
-  {#if percent != null}
-    <div class="mx-auto mb-2.5 h-2.5 w-[min(420px,80vw)] overflow-hidden rounded-full bg-panel2">
-      <span class="block h-full rounded-full bg-accent transition-[width] duration-300" style="width:{percent}%"></span>
-    </div>
-  {/if}
+  <div class="mb-2.5"><ProgressBar value={percent} label="Progresso da análise" /></div>
   <div class="note mb-2 min-h-5">{meta}</div>
   <div class="mb-5 h-[18px] truncate text-xs text-muted" style="direction: rtl">{p?.current ?? ''}</div>
   <button class="btn-secondary" onclick={() => api.cancel()}>Cancelar</button>

@@ -34,11 +34,13 @@ apagar e **nunca apaga nada de vez**.
 ## O que ele faz
 
 - **Explorar**: mapa visual (treemap) clicável e lista ordenada, com navegação por pastas e "Mostrar no Explorer".
-- **Lixo conhecido**: `node_modules`, pastas `target` do Rust, `Library` do Unity, `bin/obj` do .NET, caches de
-  npm, pip, NuGet e Gradle, temporários, caches de navegador e de shaders, crash dumps e instaladores antigos.
+- **Lixo conhecido** (mais de 70 regras): dependências e builds de projetos (`node_modules`, `target`, `Library` do Unity,
+  `bin/obj`, Maven, Go, Yarn, pnpm, Flutter), modelos de IA (Hugging Face, Ollama), caches de apps e jogos (Discord, Slack,
+  Spotify, Steam, Adobe), de navegadores e de shaders, temporários, crash dumps, downloads incompletos e instaladores antigos.
   Cada item traz um selo de segurança (**Seguro**, **Revisar** ou **Sistema**).
 - **Duplicatas**: compara por conteúdo (tamanho, início do arquivo e hash BLAKE3 do arquivo inteiro), não pelo nome.
 - **Esquecidos**: arquivos e pastas que não mudam há meses.
+- **Histórico**: a tela inicial mostra quanto você já liberou no total.
 - **Por tipo**: quanto ocupam vídeos, imagens, jogos, documentos e outros, com os maiores arquivos de cada tipo.
 
 ### Segurança em primeiro lugar

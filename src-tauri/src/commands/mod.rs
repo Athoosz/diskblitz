@@ -4,6 +4,7 @@
 pub mod actions;
 pub mod analyze;
 pub mod explore;
+pub mod history;
 pub mod places;
 pub mod scan;
 

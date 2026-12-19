@@ -49,6 +49,7 @@ e pede**. Nada de segurança depende do front-end.
 | `dupes.rs` | Duplicatas em 3 etapas: tamanho → hash BLAKE3 dos 64 KB iniciais → hash do arquivo todo. |
 | `safety.rs` | `check_deletable`: recusa raiz, discos, Windows, Arquivos de Programas, pastas base do usuário etc. |
 | `trasher.rs` | Mover para a Lixeira "no que der": se uma pasta é recusada (algo em uso), tenta item a item e pula só o que está em uso. `Temp` nunca é movida inteira, só o conteúdo. |
+| `history.rs` | Histórico do que já foi liberado (`history.json` na pasta de dados do app). Guarda só data, bytes e quantidade, nunca caminhos. |
 | `commands/` | A ponte. Cada arquivo = uma área da interface. |
 | `commands/mod.rs` | `AppState` (árvore, cancelamento, "ocupado") e `BusyGuard` (uma operação pesada por vez). |
 | `commands/places.rs` | Discos e atalhos da tela inicial. |
