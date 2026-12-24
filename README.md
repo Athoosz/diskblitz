@@ -55,10 +55,12 @@ apagar e **nunca apaga nada de vez**.
 
 ## Instalação
 
-1. Baixe o instalador `DiskBlitz_x.y.z_x64-setup.exe` (veja [Gerar o instalador](#gerar-o-instalador)).
-2. Dê dois cliques e siga o instalador. Não precisa de mais nada.
+**[⬇️ Baixar a versão mais recente](https://github.com/Athoosz/diskblitz/releases/latest)** e escolher um dos arquivos:
 
-> O instalador ainda **não é assinado digitalmente**, então o Windows pode mostrar o aviso
+- `DiskBlitz.exe`: versão portátil, é só dar dois cliques.
+- `DiskBlitz_x.y.z_x64-setup.exe`: instalador, que cria o atalho no menu Iniciar.
+
+> O programa ainda **não é assinado digitalmente**, então o Windows pode mostrar o aviso
 > "O Windows protegeu o seu computador". Clique em **Mais informações → Executar assim mesmo**.
 
 ## Desenvolvimento
@@ -97,7 +99,7 @@ src-tauri/   núcleo em Rust: varredura, regras, análises, segurança, comandos
 ui/          interface em Svelte 5 + TypeScript + Tailwind v4
 assets/      logo
 docs/        documentação (arquitetura e decisões)
-tools/       utilitários (gerador de ícones)
+tools/       utilitários (gerador de ícones, inicializador do Tauri/Cargo)
 ```
 
 A arquitetura em camadas, as regras de dependência entre módulos e as decisões fixas do projeto estão em
