@@ -27,9 +27,27 @@ fn is_real_dir(p: &Path) -> bool {
     fs::symlink_metadata(p).map(|m| m.is_dir() && !m.file_type().is_symlink()).unwrap_or(false)
 }
 
-/// Move `path` para a Lixeira. Se for uma pasta e o Windows recusar (algo dentro está em uso),
-/// tenta o conteúdo item a item. Com `contents_only`, nunca move a própria pasta.
-pub fn best_effort(path: &Path, contents_only: bool, del: &dyn Fn(&Path) -> Result<(), String>, out: &mut Outcome) {
+/// `path` está dentro de uma pasta de temporários? Lá dentro, limpar pela metade não quebra nada.
+pub fn inside_temp(path: &Path) -> bool {
+    let p = path.to_string_lossy().replace('/', "\\").to_lowercase();
+    p.contains("\\appdata\\local\\temp\\") || p.contains("\\windows\\temp\\")
+}
+
+/// Como tratar uma pasta que o Windows recusa por ter algo em uso.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    /// Tudo ou nada: a pasta fica intacta. Para projetos, jogos e documentos, onde
+    /// mover só uma parte quebraria o conjunto.
+    Whole,
+    /// Caches: move o que der, item a item.
+    Partial,
+    /// Temporários: a própria pasta fica; só o conteúdo vai, item a item.
+    ContentsOnly,
+}
+
+/// Move `path` para a Lixeira conforme o `mode`.
+pub fn best_effort(path: &Path, mode: Mode, del: &dyn Fn(&Path) -> Result<(), String>, out: &mut Outcome) {
+    let contents_only = mode == Mode::ContentsOnly;
     if !contents_only {
         match del(path) {
             Ok(()) => {
@@ -37,7 +55,7 @@ pub fn best_effort(path: &Path, contents_only: bool, del: &dyn Fn(&Path) -> Resu
                 return;
             }
             // Links/junctions e arquivos não têm "dentro" para tentar: pula.
-            Err(e) if !is_real_dir(path) => {
+            Err(e) if mode == Mode::Whole || !is_real_dir(path) => {
                 out.failed.push((path.to_path_buf(), e));
                 return;
             }
@@ -47,7 +65,7 @@ pub fn best_effort(path: &Path, contents_only: bool, del: &dyn Fn(&Path) -> Resu
     match fs::read_dir(path) {
         Ok(rd) => {
             for entry in rd.flatten() {
-                best_effort(&entry.path(), false, del, out);
+                best_effort(&entry.path(), Mode::Partial, del, out);
             }
         }
         Err(e) => out.failed.push((path.to_path_buf(), e.to_string())),
@@ -93,7 +111,7 @@ mod tests {
         fs::write(pasta.join("sub").join("b.tmp"), b"b").unwrap();
 
         let mut out = Outcome::default();
-        best_effort(&pasta, false, &fake_trash, &mut out);
+        best_effort(&pasta, Mode::Partial, &fake_trash, &mut out);
 
         assert_eq!(out.failed.len(), 1, "só o arquivo em uso é pulado");
         assert!(out.failed[0].0.ends_with("travado.tmp"));
@@ -112,7 +130,7 @@ mod tests {
         fs::write(pasta.join("a.tmp"), b"a").unwrap();
 
         let mut out = Outcome::default();
-        best_effort(&pasta, false, &fake_trash, &mut out);
+        best_effort(&pasta, Mode::Partial, &fake_trash, &mut out);
 
         assert_eq!(out.moved, vec![pasta.clone()]);
         assert!(out.failed.is_empty());
@@ -128,12 +146,35 @@ mod tests {
         fs::write(temp.join("b.tmp"), b"b").unwrap();
 
         let mut out = Outcome::default();
-        best_effort(&temp, true, &fake_trash, &mut out);
+        best_effort(&temp, Mode::ContentsOnly, &fake_trash, &mut out);
 
         assert_eq!(out.moved.len(), 2);
         assert!(out.failed.is_empty());
         assert!(temp.exists(), "a pasta Temp em si fica");
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn pasta_comum_e_tudo_ou_nada() {
+        let root = scratch();
+        let projeto = root.join("projeto");
+        fs::create_dir_all(&projeto).unwrap();
+        fs::write(projeto.join("a.txt"), b"a").unwrap();
+        fs::write(projeto.join("travado.txt"), b"x").unwrap();
+
+        let mut out = Outcome::default();
+        best_effort(&projeto, Mode::Whole, &fake_trash, &mut out);
+
+        assert!(out.moved.is_empty());
+        assert_eq!(out.failed.len(), 1);
+        assert!(projeto.join("a.txt").exists(), "nada da pasta é movido");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn reconhece_o_que_esta_dentro_do_temp() {
+        assert!(inside_temp(Path::new("C:\\Users\\ana\\AppData\\Local\\Temp\\x")));
+        assert!(!inside_temp(Path::new("C:\\Users\\ana\\Projetos\\temp\\x")));
     }
 
     #[test]

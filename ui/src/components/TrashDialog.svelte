@@ -32,7 +32,7 @@
                 {#snippet tags()}
                   {#if i.safety && i.safety !== 'seguro'}<Tag safety={i.safety} />
                   {:else if !i.safety}<Tag tone="revisar">não classificado</Tag>{/if}
-                  {#if session.junkById.get(i.id)?.caution}<Tag tone="revisar">⚠ decisão sua</Tag>{/if}
+                  {#if session.junkById.get(i.id)?.caution}<Tag tone="revisar">decisão sua</Tag>{/if}
                 {/snippet}
               </Who>
               <span class="text-right tabular-nums">{bytes(i.size)}</span>
@@ -41,15 +41,15 @@
         </div>
         {#if items.length > 200}<div class="note">… e mais {num(items.length - 200)} itens.</div>{/if}
         <div class="callout-ok">
-          ♻️ Nada é apagado de forma permanente: tudo vai para a <b>Lixeira do Windows</b> e pode ser restaurado até você esvaziá-la.
-          Itens em uso, ou que não cabem na Lixeira, são pulados e listados para você.
+          Nada é apagado de forma permanente: tudo vai para a <b>Lixeira do Windows</b> e pode ser restaurado até você esvaziá-la.
+          O que estiver em uso, ou não couber na Lixeira, é pulado e listado para você. Pastas comuns vão inteiras ou ficam como estão.
         </div>
         {#if review.length}
           <div class="callout-warn">
-            ⚠️ {num(review.length)} {review.length === 1 ? 'item não está' : 'itens não estão'} marcados como “Seguro”. Confira se não precisa deles.
+            {num(review.length)} {review.length === 1 ? 'item não está' : 'itens não estão'} marcados como “Seguro”. Confira se não precisa deles.
           </div>
         {/if}
-        {#each cautions as c}<div class="callout-warn"><b>⚠️ A decisão é sua.</b> {c}</div>{/each}
+        {#each cautions as c}<div class="callout-warn"><b>A decisão é sua.</b> {c}</div>{/each}
         {#if cautions.length}
           <label class="mt-3 flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-warn/40 px-3 py-2.5 text-[13px]">
             <input type="checkbox" bind:checked={ack} />
@@ -89,7 +89,7 @@
           {/if}
         </div>
         <div class={r.moved.length ? 'callout-warn' : 'callout-err'}>
-          Itens em uso por programas abertos não podem ir para a Lixeira agora, então foram pulados. Todo o resto foi movido.
+          Itens em uso por programas abertos foram pulados. Em caches e temporários o resto é movido; uma pasta comum com algo aberto fica inteira onde está.
           Para limpar também esses, feche os programas e analise de novo.
         </div>
         <div class="mt-3.5 flex justify-end">

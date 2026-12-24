@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../../components/Icon.svelte';
   import ItemList from '../../components/ItemList.svelte';
   import ItemRow from '../../components/ItemRow.svelte';
   import Tag from '../../components/Tag.svelte';
@@ -38,23 +39,22 @@
 {#if !session.junk}
   <div class="empty">Carregando…</div>
 {:else if !junk.length}
-  <div class="empty">🎉 Nenhum lixo conhecido encontrado nesta pasta.</div>
+  <div class="empty">Nenhum lixo conhecido encontrado nesta pasta.</div>
 {:else}
   <div class="toolbar">
     <button class="btn-primary" disabled={!safeHits.length} onclick={() => selection.setMany(safeHits.map(entry))}>
       Selecionar tudo que é Seguro ({bytes(safeHits.reduce((a, j) => a + j.size, 0))})
     </button>
-    <span class="flex-1"></span>
-    <div class="flex flex-wrap gap-3.5 text-[12.5px] text-muted">
-      {#each Object.keys(SAFETY) as k}<span><Tag safety={k as Safety} /> {SAFETY[k as Safety].hint}</span>{/each}
-    </div>
   </div>
-  <div class="callout-ok">
-    <b>Como decidimos o que é lixo:</b> só entra aqui o que é <b>regenerável</b> (cache, build, temporário) e que reconhecemos pelo nome
-    e pelo contexto (ex.: <code>target</code> só com <code>Cargo.toml</code> ao lado). Seus documentos, fotos e jogos nunca entram.
-    <b>Seguro</b> = nada se perde e o custo de recriar é desprezível. <b>Revisar</b> = nada se perde, mas recriar tem um custo
-    (tempo, internet, travadas em jogos). Por isso caches de shader de jogos estão em Revisar.
-  </div>
+  <details class="rounded-[10px] border border-line bg-panel px-3 py-2 text-[13px]">
+    <summary class="cursor-pointer text-muted hover:text-fg">Como decidimos o que é lixo, e o que significam os selos</summary>
+    <p class="mt-2 max-w-[75ch]">Reconhecemos caches, builds e temporários pelo nome e pelo contexto
+      (ex.: <code>target</code> só com <code>Cargo.toml</code> ao lado). Em alguns itens marcados como Revisar
+      (emuladores Android, backups <code>.dmp</code>) há dados que se perdem: leia o aviso.</p>
+    <ul class="mt-2 flex flex-col gap-1 text-muted">
+      {#each Object.keys(SAFETY) as k}<li><Tag safety={k as Safety} /> {SAFETY[k as Safety].hint}</li>{/each}
+    </ul>
+  </details>
 
   {#each groups as [group, rules] (group)}
     <div class="group-title">{group}</div>
@@ -71,8 +71,8 @@
           <div class="min-w-0 flex-1">
             <h4 class="mb-0.5 text-[14.5px] font-semibold">{r.rule_name} <Tag safety={r.safety} /></h4>
             <div class="text-[13px] text-muted">{r.what}</div>
-            <div class="mt-1 text-[12.5px] text-muted">{r.safety === 'sistema' ? '👉 ' : '↩ Se precisar de volta: '}{r.restore}</div>
-            {#if r.caution}<div class="callout-warn"><b>⚠️ A decisão é sua.</b> {r.caution}</div>{/if}
+            <div class="mt-1 text-[12.5px] text-muted">{r.safety === 'sistema' ? 'Como liberar: ' : 'Se precisar de volta: '}{r.restore}</div>
+            {#if r.caution}<div class="callout-warn"><b><Icon name="alert" class="mr-1 size-3.5 text-warn" />A decisão é sua.</b> {r.caution}</div>{/if}
           </div>
           <div class="whitespace-nowrap text-right text-lg font-semibold tabular-nums">
             {bytes(total)}

@@ -16,6 +16,6 @@ export const catBg = (c: string) => CATEGORY_BG[c as Category] ?? CATEGORY_BG.ot
 
 export const SAFETY: Record<Safety, { label: string; hint: string; cls: string }> = {
   seguro: { label: 'Seguro', hint: 'Nada se perde e recriar não custa nada perceptível.', cls: 'bg-accent/15 text-emerald-300' },
-  revisar: { label: 'Revisar', hint: 'Nada se perde, mas recriar tem custo (tempo, internet, travadas). Confira antes.', cls: 'bg-warn/15 text-yellow-200' },
+  revisar: { label: 'Revisar', hint: 'Olhe antes: recriar tem custo (tempo, internet) ou pode haver algo que você queira.', cls: 'bg-warn/15 text-yellow-200' },
   sistema: { label: 'Sistema', hint: 'Do Windows: use a ferramenta indicada, não apague manualmente.', cls: 'bg-slate-400/15 text-slate-300' },
 };

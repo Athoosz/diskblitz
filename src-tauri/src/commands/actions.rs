@@ -8,7 +8,8 @@ use tauri::{AppHandle, Emitter, State};
 use super::{no_scan, AppState, BusyGuard};
 use crate::history::{self, Entry};
 use crate::safety;
-use crate::trasher::{self, best_effort, Outcome};
+use crate::trasher::{self, best_effort, Mode, Outcome};
+use crate::{analysis, rules};
 
 #[derive(Serialize)]
 pub struct Failure {
@@ -35,6 +36,22 @@ struct TrashProgress {
 /// Quantos itens pulados a interface recebe com detalhe (o resto só entra na contagem).
 const MAX_FAILURES: usize = 100;
 
+/// Traduz o erro do Windows para algo que uma pessoa entenda.
+fn friendly_reason(error: &str) -> &'static str {
+    let e = error.to_lowercase();
+    if e.contains("in use") {
+        "Está em uso por outro programa. Feche-o e tente de novo."
+    } else if e.contains("too large") || e.contains("too deep") {
+        "Não cabe na Lixeira (grande demais ou caminho muito longo)."
+    } else if e.contains("recycle bin") {
+        "A Lixeira não está disponível neste disco."
+    } else if e.contains("elevation") || e.contains("denied") || e.contains("read-only") {
+        "Sem permissão do Windows para mover este item."
+    } else {
+        "O Windows não deixou mover (pode estar em uso)."
+    }
+}
+
 /// Move itens para a Lixeira do Windows. Nunca apaga de forma permanente.
 /// O que estiver em uso é pulado e o resto segue: uma pasta com um arquivo aberto
 /// não impede a limpeza dos demais.
@@ -48,7 +65,13 @@ pub async fn move_to_trash(app: AppHandle, state: State<'_, AppState>, ids: Vec<
         let guard = state.tree.read().unwrap();
         let t = guard.as_ref().ok_or_else(no_scan)?;
         let set: std::collections::HashSet<u32> = ids.iter().copied().collect();
-        let mut jobs: Vec<(u32, PathBuf)> = Vec::new();
+        // Itens reconhecidos como cache podem ser limpos pela metade; o resto vai inteiro ou não vai.
+        let caches: std::collections::HashSet<u32> = analysis::find_junk(t)
+            .into_iter()
+            .filter(|j| rules::allows_partial(j.rule_id))
+            .map(|j| j.id)
+            .collect();
+        let mut jobs: Vec<(u32, PathBuf, Mode)> = Vec::new();
         let mut failed = Vec::new();
         for &id in &ids {
             if !t.is_alive(id) || id == 0 {
@@ -61,7 +84,16 @@ pub async fn move_to_trash(app: AppHandle, state: State<'_, AppState>, ids: Vec<
             }
             let path = t.path_of(id);
             match safety::check_deletable(&path, &t.root_path, home.as_deref()) {
-                Ok(()) => jobs.push((id, path)),
+                Ok(()) => {
+                    let mode = if trasher::keeps_folder(&path) {
+                        Mode::ContentsOnly
+                    } else if caches.contains(&id) || trasher::inside_temp(&path) {
+                        Mode::Partial
+                    } else {
+                        Mode::Whole
+                    };
+                    jobs.push((id, path, mode));
+                }
                 Err(reason) => failed.push(Failure { path: path.to_string_lossy().into_owned(), reason }),
             }
         }
@@ -84,9 +116,9 @@ pub async fn move_to_trash(app: AppHandle, state: State<'_, AppState>, ids: Vec<
             trash::delete(p).map_err(|e| e.to_string())
         };
         jobs.into_iter()
-            .map(|(id, path)| {
+            .map(|(id, path, mode)| {
                 let mut out = Outcome::default();
-                best_effort(&path, trasher::keeps_folder(&path), &del, &mut out);
+                best_effort(&path, mode, &del, &mut out);
                 (id, path, out)
             })
             .collect::<Vec<_>>()
@@ -110,7 +142,7 @@ pub async fn move_to_trash(app: AppHandle, state: State<'_, AppState>, ids: Vec<
         for (p, e) in out.failed {
             failed.push(Failure {
                 path: p.to_string_lossy().into_owned(),
-                reason: format!("Em uso por outro programa ou sem permissão: {e}"),
+                reason: friendly_reason(&e).into(),
             });
         }
     }

@@ -36,6 +36,19 @@ pub fn caution(rule_id: &str) -> Option<&'static str> {
 }
 
 
+/// Caches feitos de arquivos independentes: mover só uma parte não quebra nada.
+/// Qualquer outra regra (dependências, builds, ambientes, modelos) vai inteira ou não vai.
+pub fn allows_partial(rule_id: &str) -> bool {
+    matches!(
+        rule_id,
+        "user_temp" | "win_temp" | "chrome_cache" | "edge_cache" | "chrome_code_cache" | "chrome_gpu_cache"
+            | "edge_code_cache" | "edge_gpu_cache" | "brave_cache" | "firefox_cache" | "inetcache"
+            | "discord_cache" | "discord_code" | "slack_cache" | "teams_cache" | "spotify_cache"
+            | "steam_htmlcache" | "steam_shadercache" | "nvidia_cache" | "d3d_cache" | "vscode_cache"
+            | "vscode_cached_data" | "adobe_media_cache" | "adobe_media_db" | "crash_dumps" | "wer_user"
+    )
+}
+
 /// Parece lixo pelo nome, mas NÃO é: são programas instalados, não caches.
 /// Ex.: `npm install -g` guarda CLIs (inclusive ferramentas que você usa todo dia) aqui.
 const NEVER_JUNK: &[&str] = &[

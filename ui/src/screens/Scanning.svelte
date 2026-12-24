@@ -23,7 +23,7 @@
       // Estimativa grosseira (a velocidade varia por pasta): só depois de dados suficientes.
       if (percent >= 8 && elapsed > 5000) parts.push(`faltam ~${duration((elapsed * (100 - percent)) / percent)}`);
     }
-    if (p?.denied) parts.push(`🔒 ${num(p.denied)} sem acesso`);
+    if (p?.denied) parts.push(`${num(p.denied)} sem acesso`);
     return parts.join(' · ');
   });
 </script>

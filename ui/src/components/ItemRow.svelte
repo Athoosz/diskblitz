@@ -32,7 +32,7 @@
   <Who {d} {path}>
     {#snippet tags()}
       {#if extra}{@render extra()}{/if}
-      {#if junk?.caution}<Tag tone="revisar" title={junk.caution}>⚠ decisão sua</Tag>{/if}
+      {#if junk?.caution}<Tag tone="revisar" title={junk.caution}>decisão sua</Tag>{/if}
     {/snippet}
   </Who>
   <span class="text-xs text-muted">{meta}</span>

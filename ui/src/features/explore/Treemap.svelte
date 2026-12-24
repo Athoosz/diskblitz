@@ -45,7 +45,7 @@
   {@const j = junk(it.id)}
   <div class="pointer-events-none fixed z-[70] max-w-[380px] rounded-lg border border-line bg-[#0b0e13]/95 px-2.5 py-2 text-[12.5px]"
     style="left:{Math.min(hover.x + 14, innerWidth - 400)}px;top:{Math.min(hover.y + 14, innerHeight - 140)}px">
-    <div class="break-all font-semibold">{it.is_dir ? '📁 ' : ''}{it.name}</div>
+    <div class="break-all font-semibold">{it.name}</div>
     <div class="text-muted">{bytes(it.size)} · {pct(it.size, view.size).toFixed(1)}% desta pasta</div>
     <div class="text-muted">
       {it.is_dir ? `${num(it.files)} arquivos · última mudança ${age(it.modified)}` : `${CATEGORY_LABEL[it.category] ?? 'Arquivo'} · modificado ${age(it.modified)}`}

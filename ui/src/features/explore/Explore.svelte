@@ -1,6 +1,7 @@
 <script lang="ts">
   import { bytes, num } from '../../lib/format';
   import { session } from '../../lib/state/session.svelte';
+  import Icon from '../../components/Icon.svelte';
   import FileList from './FileList.svelte';
   import Treemap from './Treemap.svelte';
 
@@ -21,7 +22,7 @@
     {#each view.crumbs as c, i (c.id)}
       {#if i}<span class="text-line">›</span>{/if}
       <button class="rounded-lg px-2 py-0.5 hover:bg-panel2 hover:text-fg {i === view.crumbs.length - 1 ? 'font-semibold text-fg' : 'text-muted'}"
-        onclick={() => session.openDir(c.id)}>{i === 0 ? '🏠 ' : ''}{c.name}</button>
+        onclick={() => session.openDir(c.id)}>{#if i === 0}<Icon name="drive" class="mr-1 size-3.5" />{/if}{c.name}</button>
     {/each}
     <span class="note ml-2.5">{bytes(view.size)} · {num(view.files)} arquivos</span>
   </div>

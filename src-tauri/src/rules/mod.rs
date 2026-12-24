@@ -22,6 +22,10 @@ pub enum Matcher {
     /// Pasta com este nome (minúsculo). `siblings`: todos precisam existir ao lado.
     /// Um item `"*.ext"` significa "qualquer arquivo com essa extensão".
     Dir { name: &'static str, siblings: &'static [&'static str] },
+    /// Pasta com este nome, desde que AO MENOS UM destes arquivos exista ao lado.
+    DirAny { name: &'static str, any_sibling: &'static [&'static str] },
+    /// Pasta com este nome, só quando o caminho contém este trecho.
+    DirIn { name: &'static str, path_contains: &'static str },
     /// Pasta cujo caminho termina com este trecho (minúsculo, separado por `\`).
     PathEnds(&'static str),
     /// Arquivo com este nome exato (minúsculo).
@@ -51,7 +55,7 @@ mod catalog;
 mod policy;
 
 pub use catalog::RULES;
-pub use policy::{caution, is_never_junk};
+pub use policy::{allows_partial, caution, is_never_junk};
 
 
 /// `path_lower` precisa terminar exatamente no item (minúsculo, com `\`).
@@ -82,6 +86,10 @@ pub fn match_dir(name_lower: &str, siblings_lower: &[String], path_lower: &str) 
         Matcher::Dir { name, siblings } => {
             *name == name_lower && siblings.iter().all(|p| sibling_present(siblings_lower, p))
         }
+        Matcher::DirAny { name, any_sibling } => {
+            *name == name_lower && any_sibling.iter().any(|p| sibling_present(siblings_lower, p))
+        }
+        Matcher::DirIn { name, path_contains } => *name == name_lower && path_lower.contains(path_contains),
         Matcher::PathEnds(suffix) => path_ends(path_lower, suffix),
         _ => false,
     })
@@ -231,5 +239,26 @@ mod tests {
             assert!(caution(id).is_some(), "{id} deveria exigir confirmação");
         }
         assert!(caution("discord_cache").is_none());
+    }
+
+    #[test]
+    fn nomes_comuns_so_no_contexto_certo() {
+        let none: Vec<String> = vec![];
+        assert!(match_dir("cache2", &none, "d:\\meus projetos\\cache2").is_none());
+        assert!(match_dir(".gradle", &none, "c:\\users\\ana\\.gradle").is_none(), "a pasta do usuário guarda senhas e chaves");
+        assert_eq!(match_dir(".gradle", &s(&[".gradle", "settings.gradle.kts"]), "c:\\app\\.gradle").unwrap().id, "gradle");
+        assert_eq!(match_dir("caches", &none, "c:\\users\\ana\\.gradle\\caches").unwrap().id, "gradle_caches");
+        assert_eq!(match_file("backup.dmp", "d:\\oracle\\backup.dmp", MB, 1).unwrap().safety, Safety::Revisar);
+    }
+
+    #[test]
+    fn so_caches_podem_ser_limpos_pela_metade() {
+        for id in ["node_modules", "rust_target", "venv", "android_avd", "ollama", "gradle"] {
+            assert!(!allows_partial(id), "{id} precisa ir inteiro");
+        }
+        for r in RULES.iter().filter(|r| allows_partial(r.id)) {
+            assert!(r.safety != Safety::Sistema);
+        }
+        assert!(allows_partial("user_temp"));
     }
 }

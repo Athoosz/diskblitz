@@ -78,7 +78,7 @@ export function describe(
     title = project ? `${junk.rule_name} — projeto «${project}»` : junk.rule_name;
     kind = 'Pasta';
   } else if (isDir || opts.category === 'folder') {
-    title = '📁 ' + name;
+    title = name;
     kind = 'Pasta';
   } else {
     const ext = name.includes('.') ? name.split('.').pop()!.toLowerCase() : '';

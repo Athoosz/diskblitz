@@ -48,7 +48,7 @@ apagar e **nunca apaga nada de vez**.
 - **Só vai para a Lixeira.** Nada é excluído de forma permanente.
 - **Você revisa antes.** Toda limpeza mostra a lista e pede confirmação.
 - **Decisões que são suas** (como o cache de shaders de jogos) exigem um "entendi" explícito.
-- **Arquivos em uso são pulados.** O que estiver aberto por outro programa fica onde está e o resto é limpo.
+- **Arquivos em uso são pulados.** Em caches e temporários, o que estiver aberto fica onde está e o resto é limpo. Pastas comuns (projetos, jogos, documentos) vão inteiras ou não vão.
 - **O núcleo recusa caminhos de sistema** (Windows, Arquivos de Programas, raiz do disco, pastas pessoais),
   mesmo que a interface peça.
 - Links simbólicos e junctions não são seguidos. Arquivos da nuvem ainda não baixados contam como 0 bytes.

@@ -7,6 +7,7 @@
   import Tag from '../../components/Tag.svelte';
   import { api } from '../../lib/api';
   import { describe } from '../../lib/describe';
+  import { canBulkSelect } from '../../lib/dupes';
   import { bytes, date, lastPart, num } from '../../lib/format';
   import { selection } from '../../lib/state/selection.svelte';
   import { session } from '../../lib/state/session.svelte';
@@ -23,12 +24,14 @@
 
   const groups = $derived(session.dupes ?? []);
   const wasted = $derived(groups.reduce((a, g) => a + g.wasted, 0));
-  // Todas as cópias exceto a mais recente (a primeira de cada grupo).
-  const extras = $derived(groups.flatMap((g) =>
-    g.files.slice(1).map((f) => ({
-      id: f.id, name: lastPart(f.path), path: f.path, size: g.size, safety: 'revisar' as const,
-      title: describe(f.path, { isDir: false }).title,
-    }))));
+  // Todas as cópias exceto a mais recente, só dos grupos que aparecem na tela.
+  const allExtras = $derived(groups.slice(0, MAX_GROUPS).flatMap((g) =>
+    g.files.slice(1).map((f) => ({ file: f, size: g.size }))));
+  const extras = $derived(allExtras.filter((e) => canBulkSelect(e.file.path)).map(({ file: f, size }) => ({
+    id: f.id, name: lastPart(f.path), path: f.path, size, safety: 'revisar' as const,
+    title: describe(f.path, { isDir: false }).title,
+  })));
+  const skippedExtras = $derived(allExtras.length - extras.length);
   // A cada busca nova, começa do zero (sem sobras da anterior).
   $effect(() => { if (session.dupesBusy) progress = null; });
   const percent = $derived(progress && progress.total > 0 ? Math.min(100, (progress.done / progress.total) * 100) : null);
@@ -40,7 +43,7 @@
 
 <div class="toolbar">
   <span>Arquivos a partir de</span>
-  <select disabled={session.dupesBusy} bind:value={session.dupesMin}>
+  <select aria-label="Tamanho mínimo dos arquivos" disabled={session.dupesBusy} bind:value={session.dupesMin}>
     {#each [1, 10, 50, 100, 500] as v}<option value={v}>{v} MB</option>{/each}
   </select>
   <button class="btn-primary" disabled={session.dupesBusy} onclick={() => session.searchDupes()}>
@@ -59,12 +62,20 @@
 {:else if !session.dupes}
   <div class="empty">Clique em “Procurar duplicatas” para começar.</div>
 {:else if !groups.length}
-  <div class="empty">🎉 Nenhuma duplicata encontrada.</div>
+  <div class="empty">Nenhuma duplicata encontrada.</div>
 {:else}
   <div class="toolbar">
     <b>{num(groups.length)} grupos · {bytes(wasted)} em cópias extras</b>
-    <button class="btn-secondary" onclick={() => selection.setMany(extras)}>Selecionar as cópias extras (mantém a mais recente)</button>
+    <button class="btn-secondary" disabled={!extras.length} onclick={() => selection.setMany(extras)}>
+      Selecionar cópias extras de arquivos pessoais ({num(extras.length)})
+    </button>
   </div>
+  {#if skippedExtras > 0}
+    <div class="note mb-3">
+      {num(skippedExtras)} {skippedExtras === 1 ? 'cópia ficou' : 'cópias ficaram'} de fora da seleção em massa por parecer parte de programa,
+      jogo ou projeto, que pode precisar de todas. Para incluir, marque na lista se tiver certeza.
+    </div>
+  {/if}
   {#each groups.slice(0, MAX_GROUPS) as g (g.files[0].id)}
     <div class="box">
       <div class="flex items-start gap-3 px-3.5 py-3">

@@ -5,9 +5,9 @@
   "description": "Analisador de espaço em disco rápido, leve e seguro (Rust + Tauri + Svelte)",
   "scripts": {
     "setup": "npm install && npm --prefix ui install",
-    "dev": "tauri dev",
-    "build": "tauri build",
-    "check": "npm --prefix ui run check && npm --prefix ui test && cargo test --manifest-path src-tauri/Cargo.toml"
+    "dev": "node tools/run.mjs tauri dev",
+    "build": "node tools/run.mjs tauri build",
+    "check": "npm --prefix ui run check && npm --prefix ui test && node tools/run.mjs cargo test --manifest-path src-tauri/Cargo.toml"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1"

@@ -53,7 +53,19 @@ pub static RULES: &[Rule] = &[
         id: "gradle", group: DEV, name: "Cache do Gradle (.gradle)",
         what: "Cache de build de projetos Android/Java/Kotlin.",
         safety: Safety::Seguro, restore: "É recriado no próximo build do Gradle.",
-        matcher: Matcher::Dir { name: ".gradle", siblings: &[] },
+        matcher: Matcher::DirAny { name: ".gradle", any_sibling: &["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"] },
+    },
+    Rule {
+        id: "gradle_caches", group: DEV, name: "Bibliotecas baixadas pelo Gradle",
+        what: "Dependências e resultados de build guardados pelo Gradle para todos os projetos. Suas senhas e chaves do Gradle ficam fora desta pasta.",
+        safety: Safety::Seguro, restore: "O Gradle baixa de novo no próximo build (precisa de internet).",
+        matcher: Matcher::PathEnds(".gradle\\caches"),
+    },
+    Rule {
+        id: "gradle_wrapper", group: DEV, name: "Versões do Gradle baixadas",
+        what: "Cópias do próprio Gradle baixadas pelos projetos.",
+        safety: Safety::Seguro, restore: "É baixado de novo no próximo build.",
+        matcher: Matcher::PathEnds(".gradle\\wrapper\\dists"),
     },
     Rule {
         id: "next", group: DEV, name: "Build do Next.js (.next)",
@@ -360,7 +372,7 @@ pub static RULES: &[Rule] = &[
         id: "firefox_cache", group: CACHE, name: "Cache do Firefox",
         what: "Cópias de páginas e imagens para o Firefox abrir sites mais rápido. Feche o navegador antes.",
         safety: Safety::Seguro, restore: "O navegador recria enquanto você navega.",
-        matcher: Matcher::Dir { name: "cache2", siblings: &[] },
+        matcher: Matcher::DirIn { name: "cache2", path_contains: "\\mozilla\\firefox\\" },
     },
     Rule {
         id: "inetcache", group: CACHE, name: "Cache de internet do Windows",
@@ -430,16 +442,16 @@ pub static RULES: &[Rule] = &[
         matcher: Matcher::Dir { name: "$windows.~ws", siblings: &[] },
     },
     Rule {
-        id: "docker_disk", group: SYS, name: "Disco do Docker/WSL",
-        what: "Imagem de disco virtual (.vhdx) onde o Docker Desktop e o WSL guardam imagens, containers e arquivos do Linux. Pode ocupar dezenas de GB e apagar o arquivo destrói tudo que está dentro.",
-        safety: Safety::Sistema, restore: "Libere espaço por dentro: `docker system prune -a` e depois compacte o disco virtual (Docker Desktop → Troubleshoot, ou `wsl --manage <distro> --resize`).",
+        id: "docker_disk", group: SYS, name: "Discos virtuais (.vhdx)",
+        what: "Um disco inteiro guardado num arquivo. É usado por Docker, WSL (Linux), máquinas virtuais e alguns apps. Apagar o arquivo destrói tudo o que está dentro dele.",
+        safety: Safety::Sistema, restore: "Veja pelo caminho qual programa usa o disco e libere espaço por dentro dele. No Docker: `docker system prune -a` e depois compacte o disco.",
         matcher: Matcher::FileExt { exts: &["vhdx"], min_size: 1024 * MB, min_age_days: 0, path_contains: None },
     },
     // ---------- Arquivos ----------
     Rule {
         id: "dmp", group: LOGS, name: "Despejo de memória (.dmp)",
-        what: "Cópia da memória gerada quando algo travou. Útil só para diagnóstico.",
-        safety: Safety::Seguro, restore: "Não precisa.",
+        what: "Normalmente é uma cópia da memória gerada quando algo travou. Atenção: alguns bancos de dados também usam .dmp para cópias de segurança.",
+        safety: Safety::Revisar, restore: "Se for um despejo de falha, não precisa. Se for um backup, só restaurando da Lixeira.",
         matcher: Matcher::FileExt { exts: &["dmp"], min_size: 0, min_age_days: 0, path_contains: None },
     },
     Rule {

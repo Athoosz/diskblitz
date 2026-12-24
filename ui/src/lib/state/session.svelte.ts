@@ -1,5 +1,6 @@
 // Estado da análise atual (um só lugar): o que foi analisado e o que cada aba já carregou.
 import { api } from '../api';
+import { saveLastScan, summarize } from '../lastScan';
 import type { Children, DupGroup, Forgotten, JunkHit, Overview, Progress, Summary, TrashResult } from '../types';
 import { selection } from './selection.svelte';
 import { toast } from './toast.svelte';
@@ -63,7 +64,15 @@ class Session {
     selection.clear();
     await Promise.all([this.refreshJunk(), this.refreshForgotten()]);
     await this.openDir(0);
+    this.remember();
     this.screen = 'results';
+  }
+
+  /** Guarda o resumo para a tela inicial. */
+  private remember() {
+    if (!this.summary) return;
+    const forgotten = this.forgotten.reduce((a, f) => a + f.size, 0);
+    saveLastScan(summarize(this.summary, this.junk ?? [], forgotten));
   }
 
   // ---- dados de cada aba
@@ -106,7 +115,8 @@ class Session {
     }
     await Promise.all([this.refreshJunk(), this.refreshForgotten()]);
     await this.openDir(this.dir);
-    if (r.freed) toast.show(`✅ ${fmtFreed} liberados. Se precisar, restaure pela Lixeira.`);
+    this.remember();
+    if (r.freed) toast.show(`${fmtFreed} liberados. Se precisar, restaure pela Lixeira.`);
   }
 }
 
