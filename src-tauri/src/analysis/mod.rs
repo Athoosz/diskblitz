@@ -8,7 +8,7 @@ mod overview;
 pub use category::{category, category_label};
 pub use forgotten::{find_forgotten, Forgotten};
 pub use junk::{find_junk, JunkHit};
-pub use overview::{overview, Overview};
+pub use overview::{largest, overview, Filter, Overview};
 
 pub(crate) const DAY: i64 = 86_400;
 
@@ -42,6 +42,20 @@ mod tests {
         let ids: Vec<&str> = junk.iter().map(|j| j.rule_id).collect();
         assert_eq!(ids, vec!["rust_target", "node_modules"]);
         assert_eq!(junk[1].size, 3500);
+    }
+
+    #[test]
+    fn maiores_arquivos_filtram_antes_de_cortar() {
+        let d = tempfile::tempdir().unwrap();
+        write(&d.path().join("a.bin"), 9000);
+        write(&d.path().join("b.bin"), 8000);
+        write(&d.path().join("Musica.MP3"), 10);
+        let t = scan_dir(d.path());
+        let names = |f: Filter| largest(&t, f, 1).into_iter().map(|f| f.name).collect::<Vec<_>>();
+        assert_eq!(names(Filter::default()), ["a.bin"]);
+        assert_eq!(names(Filter { category: Some("audio"), ..Default::default() }), ["Musica.MP3"]);
+        assert_eq!(names(Filter { query: " .mp3 ", ..Default::default() }), ["Musica.MP3"]);
+        assert!(names(Filter { min_age_days: 30, ..Default::default() }).is_empty());
     }
 
     #[test]

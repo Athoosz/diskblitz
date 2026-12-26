@@ -1,4 +1,6 @@
 <script lang="ts">
+  import FilterBar from '../../components/FilterBar.svelte';
+  import { applyFilter, isFiltering, noFilter } from '../../lib/listFilter';
   import ItemList from '../../components/ItemList.svelte';
   import ItemRow from '../../components/ItemRow.svelte';
   import Tag from '../../components/Tag.svelte';
@@ -7,6 +9,9 @@
 
   const DAYS: [number, string][] = [[180, '6 meses'], [365, '1 ano'], [730, '2 anos'], [1095, '3 anos']];
   const SIZES: [number, string][] = [[50, '50 MB'], [100, '100 MB'], [500, '500 MB'], [1024, '1 GB']];
+
+  let filter = $state(noFilter());
+  const list = $derived(applyFilter(session.forgotten, filter, (f) => `${f.name} ${f.path}`, (f) => f.size));
 
   // Trocar um filtro busca de novo no backend.
   const reload = () => session.refreshForgotten();
@@ -24,11 +29,15 @@
   <span class="note">Pastas inteiras paradas aparecem como um item só. Baseado na data de modificação.</span>
 </div>
 
+<div class="mb-2.5"><FilterBar bind:filter label="Filtrar por nome ou pasta" /></div>
+
 {#if !session.forgotten.length}
   <div class="empty">Nada esquecido com esses filtros.</div>
+{:else if !list.length}
+  <div class="empty">{isFiltering(filter) ? 'Nada com esse filtro.' : 'Nada esquecido.'}</div>
 {:else}
   <div class="box">
-    <ItemList items={session.forgotten} initial={session.forgotten.length}>
+    <ItemList items={list} initial={list.length}>
       {#snippet row(f)}
         <ItemRow id={f.id} path={f.path} size={f.size} isDir={f.is_dir} category={f.category}
           safety={session.junkById.get(f.id)?.safety ?? 'revisar'} meta="modificado {age(f.modified)}">

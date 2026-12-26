@@ -42,6 +42,7 @@ apagar e **nunca apaga nada de vez**.
 - **Esquecidos**: arquivos e pastas que não mudam há meses.
 - **Histórico**: a tela inicial mostra quanto você já liberou no total.
 - **Por tipo**: quanto ocupam vídeos, imagens, jogos, documentos e outros, com os maiores arquivos de cada tipo.
+- **Filtros**: busca por nome, tamanho e ordem nas listas, e botão para abrir a pasta no Explorer.
 
 ### Segurança em primeiro lugar
 
@@ -52,6 +53,34 @@ apagar e **nunca apaga nada de vez**.
 - **O núcleo recusa caminhos de sistema** (Windows, Arquivos de Programas, raiz do disco, pastas pessoais),
   mesmo que a interface peça.
 - Links simbólicos e junctions não são seguidos. Arquivos da nuvem ainda não baixados contam como 0 bytes.
+
+## Como o DiskBlitz reconhece o que é cada coisa
+
+O DiskBlitz **não tem uma lista dos programas instalados** no seu PC e não abre os arquivos para descobrir o que são.
+Ele lê só o **caminho, o nome, o tamanho e a data** e compara com regras fixas. (A única exceção é a busca de
+duplicatas, que compara o conteúdo.)
+
+**1. Onde a coisa está** ([`ui/src/lib/folders.ts`](ui/src/lib/folders.ts))
+
+| Onde está | O que o app diz |
+|---|---|
+| `Windows`, `pagefile.sys`, `hiberfil.sys` | **não apague** (não dá para marcar) |
+| `Program Files` | **não apague**: desinstale em Configurações > Aplicativos |
+| `steamapps`, `Riot Games`, `Epic Games`, `XboxGames`, `GOG Games` | **desinstale pelo launcher** |
+| `AppData`, `ProgramData` | **cuidado** ou **não apague**: dados dos programas |
+| Documentos, Downloads, Vídeos e afins | a pasta não pode ser marcada; os arquivos dentro são escolha sua |
+
+**2. O nome do programa, quando aparece** ([`ui/src/lib/describe.ts`](ui/src/lib/describe.ts))
+
+O nome vem da própria pasta. `...\steamapps\common\MarvelRivals` vira "Jogo «MarvelRivals» (Steam)";
+`...\AppData\Local\Discord` vira "Dados do programa «Discord»".
+
+**3. O que é lixo** ([`src-tauri/src/rules/catalog.rs`](src-tauri/src/rules/catalog.rs))
+
+Mais de 70 regras, várias olhando o contexto: uma pasta `target` só conta se houver um `Cargo.toml` ao lado.
+
+> **Sem aviso não quer dizer seguro.** Um programa ou jogo instalado em uma pasta própria (como `C:\flutter`
+> ou `D:\Jogos`) não é reconhecido. Se você não sabe o que é, não apague; se for um programa, desinstale.
 
 ## Instalação
 

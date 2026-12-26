@@ -15,6 +15,19 @@ pub fn overview(state: State<'_, AppState>) -> Result<Overview, String> {
 }
 
 #[tauri::command]
+pub fn largest(
+    state: State<'_, AppState>,
+    category: Option<String>,
+    query: String,
+    days: u32,
+) -> Result<Vec<Forgotten>, String> {
+    let guard = state.tree.read().unwrap();
+    let t = guard.as_ref().ok_or_else(no_scan)?;
+    let filter = analysis::Filter { category: category.as_deref(), query: &query, min_age_days: days };
+    Ok(analysis::largest(t, filter, 100))
+}
+
+#[tauri::command]
 pub fn junk(state: State<'_, AppState>) -> Result<Vec<JunkHit>, String> {
     let guard = state.tree.read().unwrap();
     Ok(analysis::find_junk(guard.as_ref().ok_or_else(no_scan)?))

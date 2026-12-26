@@ -1,6 +1,7 @@
 // Estado da análise atual (um só lugar): o que foi analisado e o que cada aba já carregou.
 import { api } from '../api';
 import { saveLastScan, summarize } from '../lastScan';
+import { setInstalled } from '../installed';
 import type { Children, DupGroup, Forgotten, JunkHit, Overview, Progress, Summary, TrashResult } from '../types';
 import { selection } from './selection.svelte';
 import { toast } from './toast.svelte';
@@ -46,6 +47,8 @@ class Session {
     this.screen = 'scan';
     this.scanPath = path;
     this.progress = null;
+    // Os nomes dos programas valem para a análise toda; lê uma vez, sem travar a varredura.
+    api.installed().then(setInstalled).catch(() => setInstalled([]));
     this.scanStartedAt = performance.now();
     const unlisten = await api.onScanProgress((p) => (this.progress = p));
     try {

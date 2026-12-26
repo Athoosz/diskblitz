@@ -164,6 +164,17 @@ pub async fn move_to_trash(app: AppHandle, state: State<'_, AppState>, ids: Vec<
 /// Abre o Explorer com o item selecionado.
 #[tauri::command]
 pub fn reveal(state: State<'_, AppState>, id: u32) -> Result<(), String> {
+    explorer(state, id, false)
+}
+
+/// Abre o conteúdo de uma pasta no Explorer. Um ARQUIVO nunca é aberto/executado:
+/// só é mostrado dentro da pasta dele.
+#[tauri::command]
+pub fn open_folder(state: State<'_, AppState>, id: u32) -> Result<(), String> {
+    explorer(state, id, true)
+}
+
+fn explorer(state: State<'_, AppState>, id: u32, enter: bool) -> Result<(), String> {
     let path = {
         let guard = state.tree.read().unwrap();
         let t = guard.as_ref().ok_or_else(no_scan)?;
@@ -176,13 +187,17 @@ pub fn reveal(state: State<'_, AppState>, id: u32) -> Result<(), String> {
     {
         use std::os::windows::process::CommandExt;
         std::process::Command::new("explorer.exe")
-            .raw_arg(format!("/select,\"{}\"", path.display()))
+            .raw_arg(if enter && path.is_dir() {
+                format!("\"{}\"", path.display())
+            } else {
+                format!("/select,\"{}\"", path.display())
+            })
             .spawn()
             .map_err(|e| e.to_string())?;
     }
     #[cfg(not(windows))]
     {
-        let _ = path;
+        let _ = (path, enter);
     }
     Ok(())
 }

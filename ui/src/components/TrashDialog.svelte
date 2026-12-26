@@ -7,6 +7,7 @@
   import { trash } from '../lib/state/trash.svelte';
   import Tag from './Tag.svelte';
   import Who from './Who.svelte';
+  import ZoneTag from './ZoneTag.svelte';
 
   const items = $derived(selection.list);
   const review = $derived(items.filter((i) => i.safety !== 'seguro'));
@@ -30,6 +31,7 @@
             <div class="grid grid-cols-[minmax(0,1fr)_100px] items-center gap-2.5 px-3.5 py-2 text-[13px]">
               <Who d={{ ...d, title: i.title ?? d.title }} path={i.path}>
                 {#snippet tags()}
+                  <ZoneTag path={i.path} />
                   {#if i.safety && i.safety !== 'seguro'}<Tag safety={i.safety} />
                   {:else if !i.safety}<Tag tone="revisar">não classificado</Tag>{/if}
                   {#if session.junkById.get(i.id)?.caution}<Tag tone="revisar">decisão sua</Tag>{/if}

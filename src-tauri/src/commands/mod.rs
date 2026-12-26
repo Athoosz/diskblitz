@@ -6,6 +6,7 @@ pub mod analyze;
 pub mod explore;
 pub mod history;
 pub mod places;
+pub mod programs;
 pub mod scan;
 
 use std::sync::atomic::{AtomicBool, Ordering};

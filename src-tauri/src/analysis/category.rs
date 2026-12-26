@@ -16,7 +16,7 @@ pub fn category(name: &str) -> &'static str {
         "exe" | "msi" | "msix" | "dll" | "sys" | "appx" => "app",
         "rs" | "js" | "ts" | "tsx" | "jsx" | "py" | "cs" | "cpp" | "c" | "h" | "java" | "go"
         | "lua" | "luau" | "json" | "html" | "css" | "pdb" | "obj" | "lib" | "rlib" => "code",
-        "pak" | "unity3d" | "assets" | "bundle" | "upk" | "uasset" | "vpk" | "bsa" => "game",
+        "pak" | "unity3d" | "assets" | "bundle" | "upk" | "uasset" | "vpk" | "bsa" | "ucas" | "utoc" => "game",
         _ => "other",
     }
 }

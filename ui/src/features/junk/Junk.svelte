@@ -1,4 +1,6 @@
 <script lang="ts">
+  import FilterBar from '../../components/FilterBar.svelte';
+  import { applyFilter, isFiltering, noFilter } from '../../lib/listFilter';
   import Icon from '../../components/Icon.svelte';
   import ItemList from '../../components/ItemList.svelte';
   import ItemRow from '../../components/ItemRow.svelte';
@@ -10,7 +12,10 @@
   import { session } from '../../lib/state/session.svelte';
   import type { JunkHit, Safety, Selected } from '../../lib/types';
 
-  const junk = $derived(session.junk ?? []);
+  let filter = $state(noFilter());
+  const all = $derived(session.junk ?? []);
+  // Tudo abaixo (inclusive "Selecionar tudo") vale só para o que o filtro mostra.
+  const junk = $derived(applyFilter(all, filter, (j) => `${j.rule_name} ${j.path}`, (j) => j.size));
 
   interface RuleGroup { rule: JunkHit; hits: JunkHit[]; total: number }
   // Agrupa por regra e as regras por grupo (Desenvolvimento, Caches...), maiores primeiro.
@@ -23,7 +28,8 @@
       byRule.set(j.rule_id, g);
     }
     const byGroup = new Map<string, RuleGroup[]>();
-    for (const g of [...byRule.values()].sort((a, b) => b.total - a.total)) {
+    const byName = filter.sort === 'name';
+    for (const g of [...byRule.values()].sort((a, b) => (byName ? a.rule.rule_name.localeCompare(b.rule.rule_name, 'pt-BR') : b.total - a.total))) {
       byGroup.set(g.rule.group, [...(byGroup.get(g.rule.group) ?? []), g]);
     }
     return [...byGroup];
@@ -38,7 +44,7 @@
 
 {#if !session.junk}
   <div class="empty">Carregando…</div>
-{:else if !junk.length}
+{:else if !all.length}
   <div class="empty">Nenhum lixo conhecido encontrado nesta pasta.</div>
 {:else}
   <div class="toolbar">
@@ -46,6 +52,8 @@
       Selecionar tudo que é Seguro ({bytes(safeHits.reduce((a, j) => a + j.size, 0))})
     </button>
   </div>
+  <div class="mb-2.5"><FilterBar bind:filter label="Filtrar por nome, tipo de lixo ou pasta" /></div>
+  {#if !junk.length}<div class="empty">Nada com esse filtro.</div>{/if}
   <details class="rounded-[10px] border border-line bg-panel px-3 py-2 text-[13px]">
     <summary class="cursor-pointer text-muted hover:text-fg">Como decidimos o que é lixo, e o que significam os selos</summary>
     <p class="mt-2 max-w-[75ch]">Reconhecemos caches, builds e temporários pelo nome e pelo contexto

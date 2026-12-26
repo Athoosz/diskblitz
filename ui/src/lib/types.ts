@@ -4,6 +4,7 @@ export type Safety = 'seguro' | 'revisar' | 'sistema';
 export type Category =
   | 'folder' | 'video' | 'image' | 'audio' | 'doc' | 'archive' | 'app' | 'code' | 'game' | 'other';
 
+export interface Installed { name: string; location: string | null; size: number }
 export interface Drive { path: string; total: number; free: number }
 export interface Place { label: string; path: string }
 export interface Places { drives: Drive[]; places: Place[] }

@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import FilterBar from '../../components/FilterBar.svelte';
+  import { applyFilter, isFiltering, noFilter } from '../../lib/listFilter';
   import ItemList from '../../components/ItemList.svelte';
   import ItemRow from '../../components/ItemRow.svelte';
   import ProgressBar from '../../components/ProgressBar.svelte';
@@ -22,7 +24,11 @@
     return () => { un.then((f) => f()); };
   });
 
-  const groups = $derived(session.dupes ?? []);
+  let filter = $state(noFilter());
+  const found = $derived(session.dupes ?? []);
+  // A seleção em massa vale só para os grupos que o filtro mostra.
+  const groups = $derived(applyFilter(found, filter,
+    (g) => `${lastPart(g.files[0].path)} ${g.files.map((f) => f.path).join(' ')}`, (g) => g.wasted));
   const wasted = $derived(groups.reduce((a, g) => a + g.wasted, 0));
   // Todas as cópias exceto a mais recente, só dos grupos que aparecem na tela.
   const allExtras = $derived(groups.slice(0, MAX_GROUPS).flatMap((g) =>
@@ -61,9 +67,11 @@
   </div>
 {:else if !session.dupes}
   <div class="empty">Clique em “Procurar duplicatas” para começar.</div>
-{:else if !groups.length}
+{:else if !found.length}
   <div class="empty">Nenhuma duplicata encontrada.</div>
 {:else}
+  <div class="mb-2.5"><FilterBar bind:filter label="Filtrar por nome ou pasta" /></div>
+  {#if !groups.length}<div class="empty">Nada com esse filtro.</div>{/if}
   <div class="toolbar">
     <b>{num(groups.length)} grupos · {bytes(wasted)} em cópias extras</b>
     <button class="btn-secondary" disabled={!extras.length} onclick={() => selection.setMany(extras)}>

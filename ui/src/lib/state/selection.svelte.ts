@@ -1,3 +1,4 @@
+import { zoneOf } from '../folders';
 import { SvelteMap } from 'svelte/reactivity';
 import type { Safety, Selected } from '../types';
 
@@ -13,7 +14,7 @@ class Selection {
   has(id: number) { return this.items.has(id); }
 
   set(entry: Selected, on: boolean) {
-    if (!Selection.can(entry.id, entry.safety)) return;
+    if (!Selection.can(entry.id, entry.safety) || zoneOf(entry.path)?.locked) return;
     if (on) this.items.set(entry.id, entry); else this.items.delete(entry.id);
   }
   setMany(entries: Selected[], on = true) { for (const e of entries) this.set(e, on); }

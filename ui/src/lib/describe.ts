@@ -1,6 +1,7 @@
 // Transforma um caminho técnico num nome que uma pessoa leiga reconhece.
 // Ex.: "C:\Users\ana\AppData\Local\NVIDIA\DXCache" → "Cache de shaders da NVIDIA · Dados do programa «NVIDIA»".
 import { CATEGORY_LABEL } from './catalog';
+import { programAt } from './installed';
 import type { JunkHit } from './types';
 
 /** Regras de lixo que pertencem a um projeto (a pasta-mãe é o nome do projeto). */
@@ -58,7 +59,9 @@ export function whereIs(path: string): string {
     const m = path.match(re);
     if (m) return fn(m);
   }
-  return '';
+  // Sem regra por pasta: usa o programa instalado que o Windows registrou para este caminho.
+  const prog = programAt(path);
+  return prog ? `Programa instalado «${prog.name}»` : '';
 }
 
 export interface Described { name: string; title: string; sub: string }
