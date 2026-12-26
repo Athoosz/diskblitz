@@ -1,6 +1,6 @@
 [package]
 name = "diskblitz"
-version = "0.1.0"
+version = "0.2.0"
 description = "Analisador de espaço em disco rápido, leve e seguro"
 edition = "2021"
 

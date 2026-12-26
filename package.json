@@ -1,7 +1,7 @@
 {
   "name": "diskblitz",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Analisador de espaço em disco rápido, leve e seguro (Rust + Tauri + Svelte)",
   "scripts": {
     "setup": "npm install && npm --prefix ui install",
